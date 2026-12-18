@@ -61,7 +61,7 @@ function Chip({ barber, label, onChange }: { barber: PublicBarber; label: string
   return (
     <div className="mf-chip">
       <div className="mf-chip-photo"><BarberPhoto barber={barber} /></div>
-      <div className="mf-chip-text"><small>{label}</small><strong>{upper(firstName(barber.name))}</strong></div>
+      <div className="mf-chip-text"><small>{label}</small><FitText as="strong" lines={1} min={15}>{upper(firstName(barber.name))}</FitText></div>
       <button type="button" onClick={onChange}>Cambiar</button>
     </div>
   );
