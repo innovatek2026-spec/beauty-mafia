@@ -76,9 +76,9 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 .mf-photo-empty{display:grid;place-items:center;aspect-ratio:3/4;background:linear-gradient(180deg,rgba(251,238,240,0.08),rgba(251,238,240,0.30));font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-size:120px;color:rgba(42,26,32,.35)}
 @keyframes mfPhotoIn{from{opacity:0;transform:translate3d(calc(var(--dir,1) * 28%),0,0)}}
 .mf-name{position:absolute;z-index:3;left:18px;bottom:13%;display:flex;flex-direction:column;align-items:flex-start;animation:mfNameIn .65s var(--mf-ease) .05s both}
-.mf-name-big{writing-mode:vertical-rl;transform:rotate(180deg);font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:clamp(60px,19vw,92px);line-height:.86;letter-spacing:.01em;color:var(--mf-accent);filter:brightness(1.06) drop-shadow(0 4px 20px rgba(120,60,80,0.07));max-height:min(54vh,440px);overflow:hidden;white-space:nowrap;display:block}
-.mf-fullname{display:block;margin-top:14px;max-width:46vw;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:700;font-size:17px;line-height:1.1;color:#2a1a20;overflow-wrap:anywhere;text-shadow:0 1px 8px rgba(255,255,255,0.5)}
-.mf-fullname+.mf-role{margin-top:4px}
+.mf-name-big{writing-mode:vertical-rl;transform:rotate(180deg);font-family:"Archivo","Inter",Arial,sans-serif;font-style:normal;font-weight:800;font-stretch:100%;font-size:clamp(56px,17vw,84px);line-height:.9;letter-spacing:.03em;color:var(--mf-accent);text-shadow:0 0 1px rgba(255,255,255,.9),0 0 14px rgba(255,255,255,.75),0 2px 22px rgba(255,255,255,.5);max-height:min(54vh,440px);overflow:hidden;white-space:nowrap;display:block}
+.mf-fullname{display:block;margin-top:14px;max-width:48vw;padding:5px 9px;border-radius:6px;background:rgba(255,255,255,.82);box-shadow:0 2px 10px rgba(120,60,80,.10);font-family:"Archivo","Inter",Arial,sans-serif;font-style:normal;font-weight:700;font-stretch:100%;font-size:16px;line-height:1.2;letter-spacing:.005em;color:#2a1a20;overflow-wrap:anywhere}
+.mf-fullname+.mf-role{margin-top:6px}
 .mf-role{margin-top:14px;font-style:italic;font-size:15px;color:rgba(42,26,32,.88);max-width:46vw;text-shadow:0 1px 8px rgba(255,255,255,0.40)}
 .mf-name>i{display:block;width:28px;height:2px;background:#fff;margin-top:9px;opacity:.85}
 @keyframes mfNameIn{from{opacity:0;transform:translateY(36px);filter:blur(4px)}}
@@ -123,7 +123,7 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 .mf-chip-photo .mf-photo-empty{transform:none}
 .mf-chip-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .mf-chip-text small{font-size:13.5px;color:var(--mf-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mf-chip-text strong{display:block;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:24px;line-height:1.05;overflow-wrap:anywhere}
+.mf-chip-text strong{display:block;font-family:"Archivo","Inter",Arial,sans-serif;font-style:normal;font-weight:800;font-stretch:100%;font-size:22px;line-height:1.1;letter-spacing:.02em;color:#2a1a20;overflow-wrap:anywhere}
 .mf-chip>button{background:none;border:0;color:var(--mf-accent)!important;font-weight:700;font-size:15px;padding:8px 0 8px 8px;filter:brightness(1.08)}
 .mf-note{margin:-6px 0 14px;font-size:13px;color:var(--mf-soft)}
 
