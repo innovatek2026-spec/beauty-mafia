@@ -1,6 +1,6 @@
 # Beauty Mafia · plataforma para salones (multi-tenant)
 
-Cada salón crea su cuenta, tiene su propia página de reservas (`/<slug>`), sus profesionales, servicios, horarios, reservas y ajustes, aislados por `shop_id`. 3 días de prueba gratis y después un plan pagado con Mercado Pago Suscripciones. El salón original (Beauty Mafia, `/barber-mafia`) es la tienda de demostración, exenta de pago. Next.js 16 + Postgres (Supabase).
+Cada salón crea su cuenta, tiene su propia página de reservas (`/<slug>`), sus profesionales, servicios, horarios, reservas y ajustes, aislados por `shop_id`. 3 días de prueba gratis y después un plan pagado con Mercado Pago Suscripciones. El salón demo (`/beauty-mafia-demo`, Beauty Mafia Studio) es la tienda de demostración, exenta de pago. Next.js 16 + Postgres (Supabase).
 
 ## Rutas
 - `/` landing del producto con **Prueba 3 días gratis** → `/registro`
@@ -12,7 +12,7 @@ Cada salón crea su cuenta, tiene su propia página de reservas (`/<slug>`), sus
 - `/super` super-admin de la plataforma (correo `SUPER_ADMIN_EMAIL`, por defecto cristian.chavarria26@gmail.com): todas los salones, estado, prueba, pagos, MRR; cambiar estado, extender prueba, registrar transferencia; volver a copiar el salón demo desde la app anterior
 
 ## Base de datos
-Todo vive en el esquema Postgres **`bm_saas`** (cada conexión usa `search_path = bm_saas`); la app anterior de una sola salón (`public.bm_*`) queda intacta. En el primer arranque `src/lib/schema.ts` crea las tablas y copia el salón anterior como tienda 1 (`barber-mafia`, exenta), con los mismos ids (las tarjetas `/api/card/<código>` siguen sirviendo). Las filas nuevas parten en id 100000. Tablas: `bm_shops`, `bm_barbers`, `bm_services`, `bm_blocks`, `bm_bookings`, `bm_images`, `bm_codes`, `bm_wa_chats`, `bm_wa_events`, `bm_subscriptions`, `bm_payments`, `bm_barber_devices`.
+Todo vive en el esquema Postgres **`bty_saas`** (cada conexión usa `search_path = bty_saas`); la app anterior de una sola salón (`public.bm_*`) queda intacta. En el primer arranque `src/lib/schema.ts` crea las tablas y copia el salón anterior como tienda 1 (`barber-mafia`, exenta), con los mismos ids (las tarjetas `/api/card/<código>` siguen sirviendo). Las filas nuevas parten en id 100000. Tablas: `bm_shops`, `bm_barbers`, `bm_services`, `bm_blocks`, `bm_bookings`, `bm_images`, `bm_codes`, `bm_wa_chats`, `bm_wa_events`, `bm_subscriptions`, `bm_payments`, `bm_barber_devices`.
 
 Antes de reemplazar la app anterior en producción: `/super` › "Copiar ahora" trae a la tienda 1 lo que la app anterior tenga en ese momento (reservas nuevas, cambios de profesionales/servicios/datos).
 

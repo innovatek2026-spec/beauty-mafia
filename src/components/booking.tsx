@@ -341,7 +341,7 @@ export default function Booking({ settings, services, barbers, today, closedDays
             <div className="mf-ghost" aria-hidden="true">{ghostWord}</div>
             <div className="mf-name" key={`n-${barber.id}`} style={{ "--dir": direction } as CSSProperties}>
               <span className="mf-name-big" aria-hidden="true">{upper(firstName(barber.name))}</span>
-              <span className="mf-role">{barber.specialty || "Profesional profesional"}</span>
+              <span className="mf-role">{barber.specialty || "Profesional"}</span>
               <i aria-hidden="true" />
             </div>
             <div className="mf-hero-photo" key={`p-${barber.id}`} style={{ "--dir": direction } as CSSProperties}>

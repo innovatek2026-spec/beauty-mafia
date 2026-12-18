@@ -90,17 +90,17 @@ html:has(.sx){background:#fbeef0}
 /* Demo, video, prices with savings, FAQ, WhatsApp contact */
 .sx-demo{gap:8px;background:rgba(251,238,240,0.25)}
 .sx-demo-note{margin:12px 0 0;font-size:14px;color:var(--soft);max-width:520px}
-.sx-demo-note a{color:#f7d6e0;font-weight:700}
+.sx-demo-note a{color:#b8456b;font-weight:700}
 .sx-video{text-align:center;display:flex;flex-direction:column;align-items:center}
 .sx-video .sx-sub{max-width:520px}
 .sx-video-frame{margin:0 0 18px;padding:10px;border-radius:38px;background:#f3dde2;border:1px solid rgba(42,26,32,.14);box-shadow:0 30px 80px rgba(120,60,80,0.17),0 0 0 6px rgba(233,161,184,.12);width:min(300px,78vw)}
 .sx-video-frame video{display:block;width:100%;height:auto;aspect-ratio:390/844;border-radius:28px;background:#fdf6f4;object-fit:cover}
-.sx-iva{display:inline-flex;align-items:center;gap:6px;margin:-8px 0 22px;padding:6px 12px;border-radius:999px;background:rgba(123,227,162,.12);border:1px solid rgba(123,227,162,.4);color:#c6f5d6;font-weight:800;font-size:14px}
-.sx-iva svg{color:#7be3a2}
+.sx-iva{display:inline-flex;align-items:center;gap:6px;margin:-8px 0 22px;padding:6px 12px;border-radius:999px;background:rgba(123,227,162,.12);border:1px solid rgba(123,227,162,.4);color:#1d7a45;font-weight:800;font-size:14px}
+.sx-iva svg{color:#1d7a45}
 .sx-was{margin:0;color:var(--soft);text-decoration:line-through;font-size:15px}
-.sx-save{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(123,227,162,.12);color:#c6f5d6;font-weight:700;font-size:14px;line-height:1.35}
+.sx-save{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(123,227,162,.12);color:#1d7a45;font-weight:700;font-size:14px;line-height:1.35}
 .sx-save.plain{background:rgba(255,255,255,0.65);color:var(--soft);font-weight:600}
-.sx-inline-demo{color:#f7d6e0;font-weight:800}
+.sx-inline-demo{color:#b8456b;font-weight:800}
 .sx-faq-list{display:flex;flex-direction:column;gap:10px;max-width:780px}
 .sx-faq-item{border-radius:12px;background:rgba(255,255,255,0.65);border:1px solid rgba(42,26,32,.1);overflow:hidden}
 .sx-faq-item[open]{border-color:rgba(233,161,184,.55);background:rgba(233,161,184,.08)}
