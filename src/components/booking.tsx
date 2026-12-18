@@ -341,7 +341,7 @@ export default function Booking({ settings, services, barbers, today, closedDays
             <div className="mf-glow" aria-hidden="true" />
             <div className="mf-ghost" aria-hidden="true">{ghostWord}</div>
             <div className="mf-name" key={`n-${barber.id}`} style={{ "--dir": direction } as CSSProperties}>
-              <FitText className="mf-name-big" vertical min={28} hidden>{upper(firstName(barber.name))}</FitText>
+              <FitText className="mf-name-big" vertical min={28} hidden within=".mf-stage">{upper(firstName(barber.name))}</FitText>
               {barber.name.trim() !== firstName(barber.name) && <span className="mf-fullname">{barber.name.trim()}</span>}
               <span className="mf-role">{barber.specialty || "Profesional"}</span>
               <i aria-hidden="true" />

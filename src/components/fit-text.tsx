@@ -8,9 +8,10 @@ import { createElement, useLayoutEffect, useRef, type CSSProperties, type ReactN
  * `vertical` fits along the block's height instead (writing-mode: vertical-rl names with a max-height).
  * `stack` adds data-stack="1" to the closest element matching that selector when even `min` px does not fit,
  * so a crowded header can move the name onto its own row (and fits again there).
+ * `within` also shrinks it while it sticks out of the closest element matching that selector (e.g. a clipped stage).
  */
-export function FitText({ as = "span", className, children, lines = 2, min = 12, vertical = false, stack, style, hidden }: {
-  as?: "span" | "strong" | "b" | "h1" | "div"; className?: string; children: ReactNode; lines?: number; min?: number; vertical?: boolean; stack?: string; style?: CSSProperties; hidden?: boolean;
+export function FitText({ as = "span", className, children, lines = 2, min = 12, vertical = false, stack, style, hidden, within }: {
+  as?: "span" | "strong" | "b" | "h1" | "div"; className?: string; children: ReactNode; lines?: number; min?: number; vertical?: boolean; stack?: string; style?: CSSProperties; hidden?: boolean; within?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
   const text = typeof children === "string" ? children : "";
@@ -19,7 +20,17 @@ export function FitText({ as = "span", className, children, lines = 2, min = 12,
     if (!el) return;
     let frame = 0;
     const host = stack ? (el.closest(stack) as HTMLElement | null) : null;
+    const box = within ? (el.closest(within) as HTMLElement | null) : null;
+    const sticksOut = () => {
+      if (!box) return false;
+      // Layout offsets (not getBoundingClientRect), so an entrance animation's transform does not skew the check.
+      let top = 0, left = 0, node: HTMLElement | null = el;
+      while (node && node !== box) { top += node.offsetTop; left += node.offsetLeft; node = node.offsetParent as HTMLElement | null; }
+      if (node !== box) return false;
+      return top < -1 || left < -1 || top + el.offsetHeight > box.clientHeight + 1 || left + el.offsetWidth > box.clientWidth + 1;
+    };
     const overflows = () => {
+      if (sticksOut()) return true;
       if (vertical) return el.scrollHeight > el.clientHeight + 1;
       const cs = getComputedStyle(el);
       const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
@@ -41,6 +52,6 @@ export function FitText({ as = "span", className, children, lines = 2, min = 12,
     ro.observe(el.parentElement ?? el);
     document.fonts?.ready.then(run).catch(() => {});
     return () => { ro.disconnect(); cancelAnimationFrame(frame); };
-  }, [text, lines, min, vertical, stack]);
+  }, [text, lines, min, vertical, stack, within]);
   return createElement(as, { ref, className: `fit-text ${className ?? ""}`.trim(), style, "aria-hidden": hidden || undefined }, children);
 }
