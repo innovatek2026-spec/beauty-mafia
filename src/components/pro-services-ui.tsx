@@ -59,7 +59,7 @@ export function MyServices({ items, catalog, act, say, readOnly }: { items: ProS
         <div className="pk-edit-head"><h2>{edit.id ? `Editar ${current ? shown(current).name : "servicio"}` : "Nuevo servicio"}</h2><button type="button" className="pk-icon" aria-label="Cerrar" onClick={() => setEdit(null)}><X size={20} /></button></div>
         <div className="pk-card">
           {!edit.id && catalog.length > 0 && (
-            <label>Partir de un servicio del salón <span className="pk-muted">(opcional)</span>
+            <label><span>Partir de un servicio del salón <span className="pk-muted">(opcional)</span></span>
               <select value={edit.baseServiceId} onChange={(e) => {
                 const c = catalog.find((x) => x.id === Number(e.target.value));
                 setEdit(c ? { ...edit, baseServiceId: c.id, name: c.name, description: c.description, price: String(c.price), duration: String(c.duration) } : { ...edit, baseServiceId: 0 });
@@ -70,7 +70,7 @@ export function MyServices({ items, catalog, act, say, readOnly }: { items: ProS
             </label>
           )}
           <label>Nombre<input name="serviceName" value={edit.name} maxLength={60} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ej: Uñas acrílicas con diseño" /></label>
-          <label>Descripción <span className="pk-muted">(opcional)</span><input value={edit.description} maxLength={140} onChange={(e) => setEdit({ ...edit, description: e.target.value })} placeholder="Ej: Set completo, largo a elección" /></label>
+          <label><span>Descripción <span className="pk-muted">(opcional)</span></span><input value={edit.description} maxLength={140} onChange={(e) => setEdit({ ...edit, description: e.target.value })} placeholder="Ej: Set completo, largo a elección" /></label>
           <div className="pk-two">
             <label>Mi precio (CLP)<input name="servicePrice" inputMode="numeric" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value.replace(/\D/g, "") })} placeholder="25000" /></label>
             <label>Duración (min)<input name="serviceDuration" inputMode="numeric" value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: e.target.value.replace(/\D/g, "") })} placeholder="90" /></label>
@@ -146,7 +146,7 @@ export function ProServicesAdmin({ items, barbers, act, say }: { items: ProServi
                 {p.action === "save" && s.approved && <small className="pk-muted">Hoy: {price(s.approved.price)} · {mins(s.approved.duration)}</small>}
                 {rejecting === s.id ? (
                   <div className="ps-reject">
-                    <label>Motivo <span className="pk-muted">(opcional, lo ve la profesional)</span><input value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} placeholder="Ej: el precio debe ser igual al del salón" autoFocus /></label>
+                    <label><span>Motivo <span className="pk-muted">(opcional, lo ve la profesional)</span></span><input value={note} maxLength={140} onChange={(e) => setNote(e.target.value)} placeholder="Ej: el precio debe ser igual al del salón" autoFocus /></label>
                     <div className="ps-buttons">
                       <button type="button" className="pk-btn small ghost" onClick={() => setRejecting(null)}>Volver</button>
                       <button type="button" className="pk-btn small ghost danger" onClick={() => { act({ action: "rejectProService", id: s.id, note }, "Solicitud rechazada").then(() => setRejecting(null)).catch(fail); }}>Rechazar</button>
