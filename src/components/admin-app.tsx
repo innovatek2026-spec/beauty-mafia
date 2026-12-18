@@ -17,6 +17,7 @@ import { CLIP_NONE, CLIPS, clipById, clipSrc, defaultClipFor, effectiveClip } fr
 import { Agenda, BookingDetail } from "./agenda";
 import { EarningsView, Reminders, StaffSheets, type Post, type StaffSheet } from "./staff-tools";
 import { LogoSettings, ThemeSettings } from "./brand-settings";
+import { FitText } from "./fit-text";
 import { ShopBadge } from "./shop-badge";
 import type { CSSProperties } from "react";
 import { barberAppRequestLink } from "@/lib/platform";
@@ -205,7 +206,7 @@ function Panel({ onLogout, welcome }: { onLogout: () => void; welcome: boolean }
   return (
     <main className="pk" style={data.look?.panelVars as CSSProperties | undefined}>
       <header className="pk-header">
-        <div className="pk-header-brand">{data.look && <ShopBadge logo={data.look.logo} initials={data.look.initials} name={data.settings.shopName} size={36} />}<div><small>Panel</small><strong>{data.settings.shopName}</strong></div></div>
+        <div className="pk-header-brand">{data.look && <ShopBadge logo={data.look.logo} initials={data.look.initials} name={data.settings.shopName} size={36} />}<div><small>Panel</small><FitText as="strong" lines={2} min={13}>{data.settings.shopName}</FitText></div></div>
         <div className="pk-header-actions">
           {data.superAdmin && <Link href="/super" className="pk-link">Super</Link>}
           <Link href={`/${data.settings.slug}`} target="_blank" className="pk-link">Ver página</Link>

@@ -4,7 +4,8 @@
 // Idempotent: professionals and services are only created when the shop has none; demo bookings are replaced.
 // The platform must have run once (the app creates schema bty_saas and shop 1 on its first request).
 //
-// Usage: DATABASE_URL=... [DEMO_OWNER_PASSWORD=...] [DEMO_STAFF_PASSWORD=...] [DEMO_BOOKINGS=0] node scripts/seed-demo.mjs
+// Usage: DATABASE_URL=... [DEMO_OWNER_PASSWORD=...] [DEMO_STAFF_PASSWORD=...] [DEMO_BOOKINGS=0] [DEMO_PHOTOS=1] node scripts/seed-demo.mjs
+// DEMO_PHOTOS=1 re-uploads public/seed/pro_*.webp over the existing demo photos (same image ids).
 // Only touches schema bty_saas (never bm_saas or public.bm_*).
 import { readFile } from "node:fs/promises";
 import { randomBytes, scryptSync } from "node:crypto";
@@ -36,14 +37,24 @@ const pros = [
   ["Antonia Morales", "Maquillaje profesional", "Maquillaje social y de novias. Piel luminosa que dura toda la noche.", "pro_antonia.webp", null],
   ["Fernanda Lagos", "Faciales y tratamientos", "Esteticista. Limpiezas profundas, hidratación y masajes faciales.", "pro_fernanda.webp", null],
 ];
-if (!(await client.query(`select count(*)::int n from ${S}.bm_barbers where shop_id = 1 and not deleted`)).rows[0].n) {
+const hadPros = (await client.query(`select count(*)::int n from ${S}.bm_barbers where shop_id = 1 and not deleted`)).rows[0].n > 0;
+if (!hadPros) {
   for (const [i, [name, specialty, bio, file, email]] of pros.entries()) {
     const staffPassword = email && process.env.DEMO_STAFF_PASSWORD ? hash(process.env.DEMO_STAFF_PASSWORD) : null;
     await client.query(`insert into ${S}.bm_barbers (shop_id, name, specialty, bio, photo_id, sort, schedule, email, password_hash) values (1,$1,$2,$3,$4,$5,$6,$7,$8)`,
       [name, specialty, bio, await image(file), i, schedule, staffPassword ? email : null, staffPassword]);
   }
   console.log("Profesionales de ejemplo creadas");
-} else if (process.env.DEMO_STAFF_PASSWORD) {
+}
+if (hadPros && process.env.DEMO_PHOTOS === "1") {
+  // Re-process: replaces each demo professional's photo bytes in place (same bm_images id, so links keep working).
+  for (const [name, , , file] of pros) {
+    const { rowCount } = await client.query(`update ${S}.bm_images i set data = $1, mime = 'image/webp' from ${S}.bm_barbers b where b.shop_id = 1 and b.name = $2 and i.id = b.photo_id and i.shop_id = 1`,
+      [await readFile(new URL(`public/seed/${file}`, dir)), name]);
+    console.log(`Foto ${name}: ${rowCount ? "actualizada" : "sin foto previa"}`);
+  }
+}
+if (hadPros && process.env.DEMO_STAFF_PASSWORD) {
   await client.query(`update ${S}.bm_barbers set email = 'valentina.demo@beautymafia.cl', password_hash = $1 where shop_id = 1 and name = 'Valentina Soto'`, [hash(process.env.DEMO_STAFF_PASSWORD)]);
 }
 

@@ -11,6 +11,7 @@ import { LegalLinks, LegalNotice } from "@/components/legal";
 import { StampCard, WalletBadge, type StampInfo } from "./stamps";
 import { depositFor, HOLD_MINUTES } from "@/lib/deposit-rules";
 import { clipById, clipSrc } from "@/lib/clips";
+import { FitText } from "./fit-text";
 import { ShopBadge } from "./shop-badge";
 
 type Step = "barber" | "service" | "date" | "review" | "done";
@@ -340,7 +341,8 @@ export default function Booking({ settings, services, barbers, today, closedDays
             <div className="mf-glow" aria-hidden="true" />
             <div className="mf-ghost" aria-hidden="true">{ghostWord}</div>
             <div className="mf-name" key={`n-${barber.id}`} style={{ "--dir": direction } as CSSProperties}>
-              <span className="mf-name-big" aria-hidden="true">{upper(firstName(barber.name))}</span>
+              <FitText className="mf-name-big" vertical min={28} hidden>{upper(firstName(barber.name))}</FitText>
+              {barber.name.trim() !== firstName(barber.name) && <span className="mf-fullname">{barber.name.trim()}</span>}
               <span className="mf-role">{barber.specialty || "Profesional"}</span>
               <i aria-hidden="true" />
             </div>
@@ -531,7 +533,7 @@ function Header({ shopName, look, home: homeHref, step, onHome, onBookings }: { 
   const home = step === "barber";
   return (
     <header className="mf-header">
-      <Link href={homeHref} className="mf-brand" aria-label={`${shopName}, ir al inicio`}><ShopBadge logo={look.logo} initials={look.initials} name={shopName} /><span>{shopName}</span></Link>
+      <Link href={homeHref} className="mf-brand" aria-label={`${shopName}, ir al inicio`}><ShopBadge logo={look.logo} initials={look.initials} name={shopName} /><FitText className="mf-brand-name" lines={2} min={14} stack=".mf-header">{shopName}</FitText></Link>
       <nav aria-label="Reserva">
         <button type="button" className={home ? "active" : ""} aria-current={home ? "page" : undefined} onClick={onHome}>Inicio</button>
         <button type="button" className={!home ? "active" : ""} aria-current={!home ? "page" : undefined} onClick={onBookings} disabled={step === "done"}>Reservas</button>

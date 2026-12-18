@@ -8,6 +8,7 @@ import { PLATFORM, platformWaLink } from "@/lib/platform";
 import { PLANS, PRICES, TIER_LABEL, TRIAL_DAYS, formatCLP, planSavings, type PlanTier } from "@/lib/plans";
 import { DEMO_SHOP_ID, DEMO_SLUG } from "@/lib/schema";
 import { BUSINESSES, type BusinessType } from "@/lib/business";
+import { imageUrl } from "@/lib/data";
 
 /** A clip poster (public/clips) that shows each kind of business on the landing. */
 const BIZ_POSTER: Record<BusinessType, string> = { salon: "maquillaje", nails: "manicura", beauty: "lifting-pestanas", estetica: "facial", brows: "cejas", lash_brow: "extension-pestanas" };
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 async function demoFaces() {
   try {
     const rows = await q<{ photo_id: number }>("select photo_id from bm_barbers where shop_id = $1 and active and not deleted and photo_id is not null order by sort, id limit 3", [DEMO_SHOP_ID]);
-    return rows.map((r) => `/api/img/${r.photo_id}`);
+    return rows.map((r) => imageUrl(r.photo_id));
   } catch {
     return [];
   }

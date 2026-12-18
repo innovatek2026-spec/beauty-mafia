@@ -36,10 +36,14 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 
 /* Header */
 .mf-header{position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 12px}
-.mf-brand{display:flex;align-items:center;gap:8px;text-decoration:none;min-width:0}
+.mf-brand{display:flex;align-items:center;gap:8px;text-decoration:none;min-width:0;flex:1 1 auto}
 .mf-brand img{height:30px;width:auto}
 .mf-brand .shop-badge img{height:100%;width:100%}
-.mf-brand span{font-family:"Playfair Display",Georgia,serif;font-weight:700;font-stretch:75%;font-size:clamp(21px,6.6vw,28px);letter-spacing:-.01em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(255,255,255,0.15)}
+.mf-brand-name{display:block;min-width:0;font-family:"Playfair Display",Georgia,serif;font-weight:700;font-stretch:75%;font-size:clamp(21px,6.6vw,28px);letter-spacing:-.01em;line-height:1.04;white-space:normal;overflow-wrap:anywhere;hyphens:manual;text-shadow:0 1px 10px rgba(255,255,255,0.15)}
+/* Long shop names: the name wraps (2 lines) and shrinks (components/fit-text.tsx); if it still does not fit next to the menu it gets its own row. */
+.mf-header[data-stack="1"]{flex-wrap:wrap;row-gap:8px}
+.mf-header[data-stack="1"] .mf-brand{flex:1 0 100%}
+.mf-header[data-stack="1"] nav{margin-left:auto}
 .mf-header nav{display:flex;align-items:center;gap:clamp(10px,3.6vw,18px);flex-shrink:0}
 .mf-header nav button{background:none;border:0;padding:4px 0;font-style:italic;font-size:15px;color:rgba(42,26,32,.82);position:relative}
 .mf-header nav button.active{color:#2a1a20}
@@ -50,7 +54,7 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 /* Intro */
 .mf-splash{position:fixed;z-index:60;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg, var(--mf-glow) 0%, color-mix(in srgb, var(--mf-glow) 55%, var(--mf-dark)) 38%, var(--mf-dark) 75%);animation:mfSplashOut .35s ease-in 1s forwards}
 .mf-splash>div{width:min(100%,480px);padding:0 34px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-.mf-splash strong,.mf-splash em{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:clamp(40px,13vw,60px);line-height:.92;color:#2a1a20;animation:mfRise .6s var(--mf-ease) both}
+.mf-splash strong,.mf-splash em{overflow-wrap:anywhere;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:clamp(40px,13vw,60px);line-height:.92;color:#2a1a20;animation:mfRise .6s var(--mf-ease) both}
 .mf-splash em{color:var(--mf-accent);filter:brightness(1.08);animation-delay:.08s}
 .mf-splash i{display:block;height:5px;width:0;background:var(--mf-accent);margin:12px 0 10px;animation:mfBar .6s var(--mf-ease) .25s forwards}
 .mf-splash small{font-size:12px;font-weight:700;letter-spacing:.28em;opacity:0;animation:mfFade .5s ease .45s forwards}
@@ -66,11 +70,13 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 @keyframes mfBreathe{to{opacity:.95;transform:translateX(-46%) scale(1.05)}}
 .mf-ghost{position:absolute;z-index:1;left:-3%;bottom:-1%;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:125%;font-size:clamp(110px,40vw,190px);line-height:.8;letter-spacing:-.02em;white-space:nowrap;color:rgba(190,200,220,.13);-webkit-text-stroke:1px rgba(42,26,32,.05);pointer-events:none;user-select:none}
 .mf-hero-photo{position:absolute;z-index:2;right:-4%;bottom:0;height:96%;width:84%;display:flex;justify-content:center;align-items:flex-end;animation:mfPhotoIn .6s var(--mf-ease) both}
-.mf-hero-photo img,.mf-hero-photo .mf-photo-empty{height:100%;width:auto;max-width:none;object-fit:contain;object-position:bottom center;-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.55) 84%,transparent 100%);mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.55) 84%,transparent 100%);filter:drop-shadow(0 18px 40px rgba(120,60,80,0.10))}
+.mf-hero-photo img,.mf-hero-photo .mf-photo-empty{height:100%;width:auto;max-width:none;object-fit:contain;object-position:bottom center;-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.55) 84%,transparent 100%);mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.55) 84%,transparent 100%);image-rendering:auto}
 .mf-photo-empty{display:grid;place-items:center;aspect-ratio:3/4;background:linear-gradient(180deg,rgba(251,238,240,0.08),rgba(251,238,240,0.30));font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-size:120px;color:rgba(42,26,32,.35)}
-@keyframes mfPhotoIn{from{opacity:0;transform:translateX(calc(var(--dir,1) * 28%)) scale(.94)}}
+@keyframes mfPhotoIn{from{opacity:0;transform:translate3d(calc(var(--dir,1) * 28%),0,0)}}
 .mf-name{position:absolute;z-index:3;left:18px;bottom:13%;display:flex;flex-direction:column;align-items:flex-start;animation:mfNameIn .65s var(--mf-ease) .05s both}
-.mf-name-big{writing-mode:vertical-rl;transform:rotate(180deg);font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:clamp(60px,19vw,92px);line-height:.86;letter-spacing:.01em;color:var(--mf-accent);filter:brightness(1.06) drop-shadow(0 4px 20px rgba(120,60,80,0.07));max-height:min(54vh,440px);overflow:hidden;white-space:nowrap}
+.mf-name-big{writing-mode:vertical-rl;transform:rotate(180deg);font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:clamp(60px,19vw,92px);line-height:.86;letter-spacing:.01em;color:var(--mf-accent);filter:brightness(1.06) drop-shadow(0 4px 20px rgba(120,60,80,0.07));max-height:min(54vh,440px);overflow:hidden;white-space:nowrap;display:block}
+.mf-fullname{display:block;margin-top:14px;max-width:46vw;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:700;font-size:17px;line-height:1.1;color:#2a1a20;overflow-wrap:anywhere;text-shadow:0 1px 8px rgba(255,255,255,0.5)}
+.mf-fullname+.mf-role{margin-top:4px}
 .mf-role{margin-top:14px;font-style:italic;font-size:15px;color:rgba(42,26,32,.88);max-width:46vw;text-shadow:0 1px 8px rgba(255,255,255,0.40)}
 .mf-name>i{display:block;width:28px;height:2px;background:#fff;margin-top:9px;opacity:.85}
 @keyframes mfNameIn{from{opacity:0;transform:translateY(36px);filter:blur(4px)}}
@@ -115,7 +121,7 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 .mf-chip-photo .mf-photo-empty{transform:none}
 .mf-chip-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .mf-chip-text small{font-size:13.5px;color:var(--mf-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mf-chip-text strong{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:24px;line-height:1.05}
+.mf-chip-text strong{display:block;font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:800;font-stretch:112%;font-size:24px;line-height:1.05;overflow-wrap:anywhere}
 .mf-chip>button{background:none;border:0;color:var(--mf-accent)!important;font-weight:700;font-size:15px;padding:8px 0 8px 8px;filter:brightness(1.08)}
 .mf-note{margin:-6px 0 14px;font-size:13px;color:var(--mf-soft)}
 

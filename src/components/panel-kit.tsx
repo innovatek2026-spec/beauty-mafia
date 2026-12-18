@@ -44,18 +44,54 @@ export async function decodeImage(file: File): Promise<ImageBitmap | HTMLImageEl
   } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
 }
 
-/** Shrinks a photo in the browser (keeping transparency for PNG/WEBP cut-outs) and uploads it. */
+/** Longest side kept for uploaded photos: sharp on 3x phone screens (a full-height portrait needs ~1600 px). */
+export const PHOTO_MAX_SIDE = 2000;
+const PHOTO_MAX_BYTES = 3_300_000;
+
+/** Draws a photo at a smaller size in halving steps with high-quality smoothing (one big jump aliases edges and hair). */
+function scaledCanvas(source: CanvasImageSource, width: number, height: number, targetW: number, targetH: number) {
+  let canvas = document.createElement("canvas");
+  let w = width, h = height;
+  canvas.width = w; canvas.height = h;
+  let ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.drawImage(source, 0, 0, w, h);
+  while (w / 2 >= targetW && h / 2 >= targetH) {
+    const next = document.createElement("canvas");
+    next.width = Math.round(w / 2); next.height = Math.round(h / 2);
+    const nctx = next.getContext("2d");
+    if (!nctx) break;
+    nctx.imageSmoothingEnabled = true; nctx.imageSmoothingQuality = "high";
+    nctx.drawImage(canvas, 0, 0, next.width, next.height);
+    canvas = next; ctx = nctx; w = next.width; h = next.height;
+  }
+  if (w !== targetW || h !== targetH) {
+    const out = document.createElement("canvas");
+    out.width = targetW; out.height = targetH;
+    const octx = out.getContext("2d");
+    if (octx) { octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = "high"; octx.drawImage(canvas, 0, 0, targetW, targetH); return out; }
+  }
+  return canvas;
+}
+
+/** Resizes a photo in the browser only when it is bigger than PHOTO_MAX_SIDE (keeping transparency for PNG/WEBP cut-outs) and uploads it. */
 export async function uploadPhoto(file: File, endpoint = "/api/admin/upload"): Promise<{ id: number; url: string }> {
   const bitmap = await decodeImage(file);
-  const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  if ("close" in bitmap) (bitmap as ImageBitmap).close();
+  const bw = bitmap.width, bh = bitmap.height;
+  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bw, bh));
   const transparent = file.type === "image/png" || file.type === "image/webp";
-  let blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, transparent ? "image/webp" : "image/jpeg", 0.86));
-  if (!blob || !["image/webp", "image/jpeg", "image/png"].includes(blob.type)) blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  let blob: Blob | null = null;
+  // Always re-encoded (drops EXIF/GPS metadata), at high quality; lower only if the file would be too heavy.
+  {
+    const canvas = scaledCanvas(bitmap, bw, bh, Math.round(bw * scale), Math.round(bh * scale));
+    const type = transparent ? "image/webp" : "image/jpeg";
+    for (const quality of [0.93, 0.88, 0.8, 0.7]) {
+      blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+      if (!blob || blob.size <= PHOTO_MAX_BYTES) break;
+    }
+    if (!blob || !["image/webp", "image/jpeg", "image/png"].includes(blob.type)) blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  }
+  if ("close" in bitmap) (bitmap as ImageBitmap).close();
   if (!blob) throw new Error("No pudimos leer esa imagen.");
   const form = new FormData();
   form.append("file", blob, `foto.${blob.type.split("/")[1]}`);

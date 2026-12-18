@@ -13,6 +13,7 @@ import { isSuspended, isUnpublished } from "@/lib/shop";
 import { loadPublic } from "@/lib/site";
 import { LegalLinks } from "@/components/legal";
 import { PLATFORM } from "@/lib/platform";
+import { FitText } from "@/components/fit-text";
 import { ShopBadge } from "@/components/shop-badge";
 import { shopLook } from "@/lib/shop";
 
@@ -69,7 +70,7 @@ export default async function ShopHome({ params }: Params) {
   return (
     <main className="mf lp" style={look.vars as CSSProperties}>
       <header className="mf-header">
-        <Link href={base} className="mf-brand"><ShopBadge logo={look.logo} initials={look.initials} name={settings.shopName} /><span>{settings.shopName}</span></Link>
+        <Link href={base} className="mf-brand"><ShopBadge logo={look.logo} initials={look.initials} name={settings.shopName} /><FitText className="mf-brand-name" lines={2} min={14} stack=".mf-header">{settings.shopName}</FitText></Link>
         <nav><Link href={`${base}/reservar`} className="lp-top-cta">Reservar</Link></nav>
       </header>
 
@@ -83,7 +84,7 @@ export default async function ShopHome({ params }: Params) {
         </div>
         <div className="lp-hero-text">
           <p className="lp-kicker">SALÓN · {upper(settings.city)}</p>
-          <h1 className="lp-title"><span>{upper(words.join(" "))}</span>{last && <em>{upper(last)}</em>}</h1>
+          <FitText as="h1" className="lp-title" lines={4} min={30}><span>{upper(words.join(" "))}</span>{last && <em>{upper(last)}</em>}</FitText>
           {settings.tagline && <p className="lp-tagline">{settings.tagline}</p>}
         </div>
         <div className="lp-hero-actions">
@@ -102,7 +103,7 @@ export default async function ShopHome({ params }: Params) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {b.photo ? <img src={b.photo} alt={`Profesional ${b.name}`} /> : <span>{upper(b.name).slice(0, 1)}</span>}
                 </div>
-                <strong>{upper(b.name.split(" ")[0])}</strong>
+                <strong>{upper(b.name.trim())}</strong>
                 <small>{b.specialty || "Profesional"}</small>
                 {b.bio && <em className="lp-barber-bio">{b.bio}</em>}
               </Link>

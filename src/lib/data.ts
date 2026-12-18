@@ -4,7 +4,9 @@ import { effectiveClip } from "./clips";
 import type { Barber, Block, Booking, DayHours, PublicBarber, PublicService, PublicSettings, Schedule, Service, Settings } from "./types";
 import { isTime, toTime } from "./time";
 
-export const imageUrl = (id: unknown) => (id ? `/api/img/${id}` : "");
+/** Bumped when stored images were re-processed in place (same ids), so browsers drop year-long cached copies. */
+export const IMAGE_REV = 2;
+export const imageUrl = (id: unknown) => (id ? `/api/img/${id}?v=${IMAGE_REV}` : "");
 
 const DEFAULT_DAY: DayHours = { open: true, start: "10:00", end: "20:00", breaks: [] };
 export function cleanSchedule(input: unknown): Schedule {
