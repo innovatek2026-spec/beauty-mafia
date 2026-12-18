@@ -9,9 +9,9 @@ export function Unavailable({ name, unpublished = false, look }: { name: string;
     <main className="mf lp" style={look?.vars as CSSProperties | undefined}>
       <section className="mf-empty" style={{ minHeight: "80vh", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", padding: 24, gap: 16 }}>
         <h1 className="mf-display">{name}</h1>
-        <p>{unpublished ? "Esta página de reservas todavía no está publicada." : "Esta barbería no está recibiendo reservas en línea por ahora."}</p>
-        <p style={{ opacity: 0.7 }}>{unpublished ? "Si eres el dueño, entra al panel y verifica tu correo para publicarla." : "Si eres el dueño, entra al panel para reactivarla."}</p>
-        <Link className="mf-help" href="/admin">Panel del dueño</Link>
+        <p>{unpublished ? "Esta página de reservas todavía no está publicada." : "Este salón no está recibiendo reservas en línea por ahora."}</p>
+        <p style={{ opacity: 0.7 }}>{unpublished ? "Si eres la dueña, entra al panel y verifica tu correo para publicarla." : "Si eres la dueña, entra al panel para reactivarla."}</p>
+        <Link className="mf-help" href="/admin">Panel de la dueña</Link>
       </section>
     </main>
   );

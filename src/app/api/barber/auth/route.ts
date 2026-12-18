@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   // "portal" lets the Android app check that this address really is the barbers' portal.
-  return ok({ loggedIn: Boolean(await readSession("barber")), portal: "barber-mafia-barberos", mailReady: mailReady() });
+  return ok({ loggedIn: Boolean(await readSession("barber")), portal: "beauty-mafia-profesionales", mailReady: mailReady() });
 }
 
 type Row = { id: number; shop_id: number; password_hash: string | null; shop_name: string };
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   // ——— ¿Olvidaste tu contraseña? A code to the barber's email (the one the owner gave him), 10 minutes. ———
   if (body.action === "forgot") {
     if (!isEmail(email)) return fail("Revisa tu correo.");
-    if (!mailReady()) return fail("El envío de correos no está disponible. Pídele al dueño que te cambie la contraseña.", 503);
+    if (!mailReady()) return fail("El envío de correos no está disponible. Pídele a la dueña que te cambie la contraseña.", 503);
     const row = await findBarber(email);
     await wait();
     if (row) {

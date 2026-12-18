@@ -19,7 +19,7 @@ export async function GET(request: Request) {
     for (const row of rows) {
       const n = Number(row.n);
       const result = await sendBarberPush(Number(row.shop_id), Number(row.barber_id), {
-        title: "Recordatorios para mañana 💈",
+        title: "Recordatorios para mañana 💅",
         body: `Tienes ${n} cita${n === 1 ? "" : "s"} mañana. Envía los recordatorios por WhatsApp desde tu agenda.`,
         data: { kind: "reminders", date: tomorrow, count: String(n) },
       });

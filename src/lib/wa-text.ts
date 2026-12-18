@@ -25,7 +25,7 @@ function listoLines(b: BookingTextInput, today?: string) {
   const lines = [
     `Listo *${firstName(cleanName(b.name)) || "👋"}*, tu reserva quedó agendada para ${dayPhrase(b.date, today).replace(/^(el )?(.*)$/, (_m, el, rest) => `${el ?? ""}*${rest} a las ${clock(b.time)}*`)} 👍`,
     "",
-    `💈 *${b.service}* con *${b.barber}*`,
+    `💅 *${b.service}* con *${b.barber}*`,
   ];
   if (b.address) lines.push(`📍 ${b.address}`);
   return lines;
@@ -42,11 +42,11 @@ export const mapsUrl = (place: string) => `https://www.google.com/maps/search/?a
 export function barberConfirmText(b: BookingTextInput, today?: string) {
   const lines = [...listoLines(b, today)];
   if (b.address) lines.push(`🗺️ Cómo llegar: ${mapsUrl(b.address)}`);
-  return [...lines, "", `✅ *Confirmado* por ${firstName(b.barber) || "tu barbero"}. ¡Te esperamos!`].join("\n");
+  return [...lines, "", `✅ *Confirmado* por ${firstName(b.barber) || "tu profesional"}. ¡Te esperamos!`].join("\n");
 }
 
 export const confirmedCaption = (name: string) =>
-  `¡Perfecto, *${firstName(cleanName(name)) || "👋"}*! Tu reserva quedó confirmada. Te esperamos 💈\nSi necesitas moverla o cancelarla, escríbenos por aquí.`;
+  `¡Perfecto, *${firstName(cleanName(name)) || "👋"}*! Tu reserva quedó confirmada. Te esperamos 💅\nSi necesitas moverla o cancelarla, escríbenos por aquí.`;
 
 /** The barber's "Confirmar" link: his own WhatsApp opens the client's chat with the confirmation text and the card link. */
 export function confirmWaLink(clientPhone: string, message: string, cardUrl: string) {
@@ -66,7 +66,7 @@ export type ReminderInput = BookingTextInput & { cardUrl?: string; rsvpUrl?: str
 /** The day-before reminder the barber sends from his own WhatsApp ("Recordar a Juan"). */
 export function reminderText(b: ReminderInput, today?: string) {
   const lines = [
-    `Hola *${firstName(cleanName(b.name)) || "👋"}* 👋 Te recordamos tu hora de *${fullDay(b.date, today)} a las ${clock(b.time)}* 💈`,
+    `Hola *${firstName(cleanName(b.name)) || "👋"}* 👋 Te recordamos tu hora de *${fullDay(b.date, today)} a las ${clock(b.time)}* 💅`,
     "",
     `✂️ *${b.service}* con *${b.barber}*`,
   ];
@@ -83,7 +83,7 @@ export function movedText(b: ReminderInput, today?: string) {
     `Hola *${firstName(cleanName(b.name)) || "👋"}* 👋 Cambiamos tu hora:`,
     "",
     `🗓️ Nueva hora: *${fullDay(b.date, today)} a las ${clock(b.time)}*`,
-    `💈 *${b.service}* con *${b.barber}*`,
+    `💅 *${b.service}* con *${b.barber}*`,
   ];
   if (b.address) lines.push(`📍 ${b.address}`, `🗺️ Cómo llegar: ${mapsUrl(b.address)}`);
   if (b.cardUrl) lines.push("", `Tu cita: ${b.cardUrl}`);
@@ -94,7 +94,7 @@ export function movedText(b: ReminderInput, today?: string) {
 /** "Invitar a volver" for a client who has not come back in a while (from the staff's own WhatsApp). */
 export function comeBackText(b: { name: string; shopName: string; barber?: string; link: string }) {
   return [
-    `Hola *${firstName(cleanName(b.name)) || "👋"}* 👋 ¡Hace tiempo que no te vemos en ${b.shopName}! 💈`,
+    `Hola *${firstName(cleanName(b.name)) || "👋"}* 👋 ¡Hace tiempo que no te vemos en ${b.shopName}! 💅`,
     "",
     b.barber ? `${firstName(b.barber)} tiene horas disponibles esta semana. ¿Te agendamos?` : "Tenemos horas disponibles esta semana. ¿Te agendamos?",
     "",

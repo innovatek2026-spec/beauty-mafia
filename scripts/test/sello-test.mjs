@@ -54,11 +54,11 @@ async function shop(tag) {
   if (signup.status !== 200) throw new Error(`signup ${tag}: ${JSON.stringify(signup.data)}`);
   await owner.post("/api/admin", { action: "verifyEmail", code: mailCode(email, "verificar") });
   const bEmail = `sv-barber-${RUN}-${tag.toLowerCase()}@example.com`;
-  await owner.post("/api/admin", { action: "saveBarber", name: `Barbero ${tag}`, schedule: allWeek, email: bEmail, password: "barbero-123", active: true });
+  await owner.post("/api/admin", { action: "saveBarber", name: `Profesional ${tag}`, schedule: allWeek, email: bEmail, password: "profesional-123", active: true });
   const admin = (await owner.get("/api/admin")).data;
   const app = new Client();
-  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "barbero-123", app: true })).data?.token ?? "";
-  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, barber: admin.barbers[0], service: admin.services[0], services: admin.services };
+  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "profesional-123", app: true })).data?.token ?? "";
+  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, barber: admin.barbers[0], service: [...admin.services].sort((a, b) => a.duration - b.duration)[0], services: admin.services };
 }
 
 async function walkIn(s, date, time, name, phone = "", client = s.app) {
@@ -72,7 +72,7 @@ const bookingOf = async (s, id) => (await s.owner.get("/api/admin")).data.bookin
 const tokenOf = async (s, id) => (await bookingOf(s, id))?.rsvpToken ?? (await s.owner.get("/api/admin?past=1")).data.bookings.find((b) => b.id === id)?.rsvpToken;
 const citaCode = async (token) => (await new Client().get(`/api/cita?t=${token}`)).data?.stampCode ?? null;
 /** Lets the next send skip the 60 s cooldown (test only: moves the booking's codes 2 minutes back). */
-const ageCodes = (id) => sql("update bm_saas.bm_stamp_codes set created_at = created_at - interval '2 minutes' where booking_id = $1", [id]);
+const ageCodes = (id) => sql("update bty_saas.bm_stamp_codes set created_at = created_at - interval '2 minutes' where booking_id = $1", [id]);
 const waSent = () => (process.env.WA_SENT && existsSync(process.env.WA_SENT) ? readFileSync(process.env.WA_SENT, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 /** Sends a code from the barber app and reads it where the client sees it (/cita). */
 async function sendAndRead(s, id, client = s.app) {
@@ -113,7 +113,7 @@ async function main() {
   check("/cita shows the 4-digit code and its expiry", /^\d{4}$/.test(shown1?.code || "") && Date.parse(shown1.expiresAt) > Date.now() + 9 * 60_000, shown1);
   const msgs = waSent().slice(waBefore);
   check("one WhatsApp message to the booker's number with that code", msgs.length === 1 && msgs[0].body.to === "56973330001" && msgs[0].body.text?.body.includes(`*${shown1?.code}*`), msgs.map((m) => m.body));
-  const [row] = await sql("select code_hash, code_box, attempts, channel, wa_status from bm_saas.bm_stamp_codes where booking_id = $1 order by id desc limit 1", [b1]);
+  const [row] = await sql("select code_hash, code_box, attempts, channel, wa_status from bty_saas.bm_stamp_codes where booking_id = $1 order by id desc limit 1", [b1]);
   check("stored hashed (salt$hmac), never in clear", row && /^[\w-]+\$[\w-]{40,}$/.test(row.code_hash) && !row.code_hash.includes(shown1.code) && row.code_box && !row.code_box.includes(shown1.code), { hash: row?.code_hash?.length });
   check("channel whatsapp, status accepted", row?.channel === "whatsapp" && row.wa_status === "accepted:text", row);
   r = await A.app.post("/api/barber", { action: "sendStampCode", id: b1 });
@@ -126,7 +126,7 @@ async function main() {
   check("another shop's owner cannot send a code", r.status >= 400, r.data);
   r = await B.app.post("/api/barber", { action: "completeBooking", id: b1, method: "efectivo", stampCode: shown1.code });
   check("another shop cannot use the code", r.status === 400, r.data);
-  check("…and that try did not burn an attempt", (await sql("select attempts from bm_saas.bm_stamp_codes where booking_id = $1 order by id desc limit 1", [b1]))[0].attempts === 0);
+  check("…and that try did not burn an attempt", (await sql("select attempts from bty_saas.bm_stamp_codes where booking_id = $1 order by id desc limit 1", [b1]))[0].attempts === 0);
 
   console.log("— wrong code, then the right one");
   r = await A.app.post("/api/barber", { action: "completeBooking", id: b1, method: "efectivo", stampCode: wrongOf(shown1.code) });
@@ -137,7 +137,7 @@ async function main() {
   r = await A.app.post("/api/barber", { action: "completeBooking", id: b1, method: "efectivo", stampCode: shown1.code });
   bk = await bookingOf(A, b1);
   check("right code → Realizada + stamp verified", r.status === 200 && r.data.stampVerified === true && r.data.stampCheck === "codigo" && r.data.stamps?.count === 1 && bk.status === "realizada" && bk.stampOk === true && bk.stampCheck === "codigo", r.data);
-  check("code gone from /cita and its readable copy wiped", !(await citaCode(token1)) && (await sql("select code_box, used_at from bm_saas.bm_stamp_codes where booking_id = $1 order by id desc limit 1", [b1]))[0].code_box === null);
+  check("code gone from /cita and its readable copy wiped", !(await citaCode(token1)) && (await sql("select code_box, used_at from bty_saas.bm_stamp_codes where booking_id = $1 order by id desc limit 1", [b1]))[0].code_box === null);
   r = await A.app.post("/api/barber", { action: "sendStampCode", id: b1 });
   check("a verified visit needs no new code", r.status === 400 && /ya tiene su sello/.test(r.data?.error || ""), r.data);
   r = await A.app.post("/api/barber", { action: "completeBooking", id: b1, method: "transferencia", stampCode: shown1.code });
@@ -177,10 +177,10 @@ async function main() {
   if (s3b.code !== s3.code) {
     r = await A.app.post("/api/barber", { action: "completeBooking", id: b3, method: "efectivo", stampCode: s3.code });
     check("a resend invalidates the previous code", r.status === 400 && /incorrecto|ya se usó|Envía uno nuevo/.test(r.data?.error || ""), r.data);
-  } else check("a resend invalidates the previous code (same digits by chance: replaced row)", (await sql("select count(*)::int n from bm_saas.bm_stamp_codes where booking_id = $1 and replaced_at is not null", [b3]))[0].n >= 2);
-  const replaced = await sql("select count(*)::int n from bm_saas.bm_stamp_codes where booking_id = $1 and replaced_at is null and used_at is null", [b3]);
+  } else check("a resend invalidates the previous code (same digits by chance: replaced row)", (await sql("select count(*)::int n from bty_saas.bm_stamp_codes where booking_id = $1 and replaced_at is not null", [b3]))[0].n >= 2);
+  const replaced = await sql("select count(*)::int n from bty_saas.bm_stamp_codes where booking_id = $1 and replaced_at is null and used_at is null", [b3]);
   check("only one open code per booking", replaced[0].n === 1, replaced);
-  await sql("update bm_saas.bm_stamp_codes set expires_at = now() - interval '1 second' where booking_id = $1 and replaced_at is null", [b3]);
+  await sql("update bty_saas.bm_stamp_codes set expires_at = now() - interval '1 second' where booking_id = $1 and replaced_at is null", [b3]);
   r = await A.app.post("/api/barber", { action: "completeBooking", id: b3, method: "efectivo", stampCode: s3b.code });
   check("expired code refused ('venció')", r.status === 400 && /venció/.test(r.data?.error || ""), r.data);
   check("expired code not on /cita", !(await citaCode(await tokenOf(A, b3))));
@@ -210,7 +210,7 @@ async function main() {
   check("owner panel: same flow (send + code) → 3 of 3, free cut due", s4.r.status === 200 && r.status === 200 && r.data.stamps?.count === 3 && r.data.stamps.due === true, r.data);
   const b5 = await walkIn(A, today, "16:00", "(Demo) Sello Uno", P);
   r = await A.app.post("/api/barber", { action: "completeBooking", id: b5, method: "efectivo", freeReward: true });
-  check("redeeming without the code is refused", r.status === 400 && /canjear el corte gratis/.test(r.data?.error || ""), r.data);
+  check("redeeming without the code is refused", r.status === 400 && /canjear el servicio gratis/.test(r.data?.error || ""), r.data);
   s4 = await sendAndRead(A, b5);
   r = await A.app.post("/api/barber", { action: "completeBooking", id: b5, method: "efectivo", freeReward: true, stampCode: s4.code });
   bk = await bookingOf(A, b5);
@@ -230,7 +230,7 @@ async function main() {
   console.log("— agenda: Realizadas hidden only in the view, slot stays taken");
   const all = (await A.app.get("/api/barber")).data.bookings;
   check("Realizadas (with and without stamp) still come in the data", all.some((b) => b.id === b2 && b.status === "realizada") && all.some((b) => b.id === b6 && b.status === "realizada" && b.stampCheck === "sin_sello"), all.filter((b) => [b2, b6].includes(b.id)).map((b) => [b.id, b.status]));
-  check("rows not deleted (DB)", (await sql("select count(*)::int n from bm_saas.bm_bookings where id = any($1) and status = 'realizada'", [[b2, b6, b4, b5]]))[0].n === 4);
+  check("rows not deleted (DB)", (await sql("select count(*)::int n from bty_saas.bm_bookings where id = any($1) and status = 'realizada'", [[b2, b6, b4, b5]]))[0].n === 4);
   const tomorrow = chileDate(1);
   const bt = await walkIn(A, tomorrow, "11:00", "(Demo) Mañana", "+56973330007");
   await A.app.post("/api/barber", { action: "completeBooking", id: bt, method: "efectivo" });
@@ -238,8 +238,8 @@ async function main() {
   check("public availability: a Realizada's slot stays unavailable", av.slots?.find((s) => s.time === "11:00")?.available === false && av.slots.some((s) => s.available), av.slots?.find((s) => s.time === "11:00"));
   r = await A.app.post("/api/barber", { action: "manualBooking", barberId: A.barber.id, date: tomorrow, time: "11:00", serviceId: A.service.id, name: "(Demo) Encima", phone: "" });
   check("'Agendar aquí' over a hidden Realizada is refused", r.status === 400 && /cruza/.test(r.data?.error || ""), r.data);
-  const html = String((await A.app.get("/barbero")).data);
-  check("/barbero page renders", html.includes("<html"), html.slice(0, 80));
+  const html = String((await A.app.get("/profesional")).data);
+  check("/profesional page renders", html.includes("<html"), html.slice(0, 80));
 
   await db.end();
   console.log(`\n${passed} passed, ${failures.length} failed`);

@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { q } from "./db";
 import { fail, ok } from "./http";
 
-// Logo de la barbería: one square image per shop, shown in a circle next to its name (public pages, panels,
+// Logo del salón: one square image per shop, shown in a circle next to its name (public pages, panels,
 // Google Wallet). The panel crops it to a square in the browser; the server never trusts that: it checks the
 // type and size, decodes the file with sharp (a file that is not really an image fails here), drops any
 // metadata (EXIF/GPS) and stores a fresh 512×512 WEBP (~20–60 KB) in bm_images. Served by /api/img/<id>

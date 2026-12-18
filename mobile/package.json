@@ -1,8 +1,8 @@
 {
-  "name": "barber-mafia-barberos",
+  "name": "beauty-mafia-profesionales",
   "version": "1.0.0",
   "private": true,
-  "description": "Barber Mafia: app Android para barberos (agenda, confirmar citas, perfil, horario y avisos de reservas nuevas).",
+  "description": "Beauty Mafia: app Android para profesionales (agenda, confirmar citas, perfil, horario y avisos de reservas nuevas).",
   "scripts": {
     "config": "node scripts/sync-config.mjs",
     "android:add": "npm run config && npx cap add android && bash scripts/prepare-android.sh",

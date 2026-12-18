@@ -121,7 +121,7 @@ export async function expireHolds(client: Pick<PoolClient, "query"> | null, shop
 /** Creates the Mercado Pago checkout for one held booking with the shop's own token. Returns the URL. */
 export async function startDepositCheckout(shop: { id: number; slug: string; shopName: string }, booking: { id: number; rsvpToken: string; amount: number; holdUntil: Date; service: string; date: string; time: string; name: string; email: string }, appUrl: string) {
   const found = await tokenOf(shop.id);
-  if (!found) throw new ShopMpError(503, "Esta barbería no tiene Mercado Pago conectado.");
+  if (!found) throw new ShopMpError(503, "Este salón no tiene Mercado Pago conectado.");
   const back = `${appUrl}/cita/${booking.rsvpToken}?pago=mp`;
   const https = appUrl.startsWith("https://");
   const preference = await mpCall<{ id: string; init_point?: string; sandbox_init_point?: string }>(found.token, "POST", "/checkout/preferences", {
@@ -185,7 +185,7 @@ async function applyPayment(shopId: number, mpUserId: string, payment: MpPayment
     const b = result.push;
     const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
     const push = bookingPush({ id: bookingId, clientName: String(b.client_name), service: String(b.service_name), date: String(b.day), time: toTime(Number(b.start_min)) });
-    await sendBarberPush(shopId, Number(b.barber_id), { ...push, title: "Nueva reserva con abono 💈" }).catch(() => undefined);
+    await sendBarberPush(shopId, Number(b.barber_id), { ...push, title: "Nueva reserva con abono 💅" }).catch(() => undefined);
   }
   return result ? { bookingId: result.bookingId, state: result.state } : null;
 }

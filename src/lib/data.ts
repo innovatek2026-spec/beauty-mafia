@@ -27,7 +27,7 @@ const str = (v: unknown) => (v == null ? "" : String(v));
 /** One shop's settings (throws when the shop does not exist: callers pass ids from sessions or the database). */
 export async function getSettings(shopId: number): Promise<Settings & { hasPassword: boolean }> {
   const shop = await getShop(shopId);
-  if (!shop) throw new Error(`Barbería ${shopId} no encontrada`);
+  if (!shop) throw new Error(`Salón ${shopId} no encontrada`);
   return shop;
 }
 export const publicSettings = (s: Settings): PublicSettings => ({ slug: s.slug, shopName: s.shopName, tagline: s.tagline, city: s.city, address: s.address, whatsapp: s.whatsapp, instagram: s.instagram, bookingDays: s.bookingDays,

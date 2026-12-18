@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   if (!body) return fail("Solicitud no válida.");
   // Read-only tools keep working while the shop is suspended.
   const free = ["logout", "registerDevice", "unregisterDevice", "setPassword", "slots", "clientProfile", "earnings", "lostClients", "clientList"];
-  if (isSuspended(shop) && !free.includes(String(body.action))) return fail("La barbería tiene el plan suspendido. Avísale al dueño.", 403);
+  if (isSuspended(shop) && !free.includes(String(body.action))) return fail("El salón tiene el plan suspendido. Avísale a la dueña.", 403);
   let error: string | null = null;
   switch (body.action) {
     case "saveProfile": {
@@ -156,9 +156,9 @@ export async function POST(request: Request) {
       await unregisterDevice(shop.id, barber.id, text(body.token, 600));
       break;
     case "testPush": {
-      // A sample booking with the real look and the "venta" sound: "Juan · Corte + barba · mañana 16:00".
+      // A sample booking with the real look and the "venta" sound: "Camila · Esmaltado permanente · mañana 16:00".
       const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + 86_400_000));
-      const sample = bookingPush({ clientName: "Juan", service: "Corte + barba", date: tomorrow, time: "16:00" });
+      const sample = bookingPush({ clientName: "Camila", service: "Esmaltado permanente", date: tomorrow, time: "16:00" });
       const result = await sendBarberPush(shop.id, barber.id, { title: sample.title, body: `${sample.body} (prueba)`, data: { ...sample.data, test: "1" } });
       return ok({ ok: result.sent > 0, ...result });
     }

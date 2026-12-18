@@ -53,7 +53,7 @@ function Progress({ step }: { step: Step }) {
 function BarberPhoto({ barber, className = "" }: { barber: PublicBarber; className?: string }) {
   if (!barber.photo) return <div className={`mf-photo-empty ${className}`} aria-hidden="true">{upper(barber.name).slice(0, 1)}</div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className={className} src={barber.photo} alt={`Barbero ${barber.name}`} width={600} height={900} />;
+  return <img className={className} src={barber.photo} alt={`Profesional ${barber.name}`} width={600} height={900} />;
 }
 
 function Chip({ barber, label, onChange }: { barber: PublicBarber; label: string; onChange: () => void }) {
@@ -299,9 +299,9 @@ export default function Booking({ settings, services, barbers, today, closedDays
   const reference = confirmation ? String(confirmation.id).padStart(4, "0") : "";
   const waText = confirmation
     ? [
-        `Hola ${shopName}! Agendé una cita 💈`,
+        `Hola ${shopName}! Agendé una cita 💅`,
         `Nombre: ${name.trim()}`,
-        `Barbero: ${confirmation.barber}`,
+        `Profesional: ${confirmation.barber}`,
         `Servicio: ${confirmation.service} (${duration(confirmation.duration)})`,
         `Día: ${capital(longDate(confirmation.date))}`,
         `Hora: ${confirmation.time}`,
@@ -317,7 +317,7 @@ export default function Booking({ settings, services, barbers, today, closedDays
     if (result !== "fallback") return;
     const href = whatsappLink(settings.whatsapp, confirmation.code ? `${waText}\nMi cita: ${cardUrl(confirmation.code)}` : waText);
     if (href) openLink(href);
-    else setShareNote("Guarda la imagen y envíala por WhatsApp a la barbería.");
+    else setShareNote("Guarda la imagen y envíala por WhatsApp al salón.");
   }
 
   return (
@@ -328,30 +328,30 @@ export default function Booking({ settings, services, barbers, today, closedDays
             <strong>{upper(brandWords.slice(0, -1).join(" ") || shopName)}</strong>
             {brandWords.length > 1 && <em>{ghostWord}</em>}
             <i />
-            <small>BARBERÍA · {upper(settings.city || "")}</small>
+            <small>SALÓN · {upper(settings.city || "")}</small>
           </div>
         </div>
       )}
       <Header shopName={shopName} look={settings.look} home={`/${settings.slug}`} step={step} onHome={() => go("barber")} onBookings={() => go(serviceId ? "date" : "service")} />
 
       {step === "barber" && (
-        <section className="mf-barber" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label="Elige tu barbero">
+        <section className="mf-barber" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} aria-label="Elige tu profesional">
           <div className="mf-stage">
             <div className="mf-glow" aria-hidden="true" />
             <div className="mf-ghost" aria-hidden="true">{ghostWord}</div>
             <div className="mf-name" key={`n-${barber.id}`} style={{ "--dir": direction } as CSSProperties}>
               <span className="mf-name-big" aria-hidden="true">{upper(firstName(barber.name))}</span>
-              <span className="mf-role">{barber.specialty || "Barbero profesional"}</span>
+              <span className="mf-role">{barber.specialty || "Profesional profesional"}</span>
               <i aria-hidden="true" />
             </div>
             <div className="mf-hero-photo" key={`p-${barber.id}`} style={{ "--dir": direction } as CSSProperties}>
               <BarberPhoto barber={barber} />
             </div>
-            <p className="mf-sr">Barbero {index + 1} de {barbers.length}: {barber.name}{barber.specialty ? `, ${barber.specialty}` : ""}</p>
+            <p className="mf-sr">Profesional {index + 1} de {barbers.length}: {barber.name}{barber.specialty ? `, ${barber.specialty}` : ""}</p>
           </div>
           <div className="mf-barber-bottom">
-            <Display as="h1" className="mf-title-barber">ELIGE TU BARBERO</Display>
-            <div className="mf-numbers" role="tablist" aria-label="Barberos">
+            <Display as="h1" className="mf-title-barber">ELIGE TU PROFESIONAL</Display>
+            <div className="mf-numbers" role="tablist" aria-label="Profesionales">
               {barbers.map((item, i) => (
                 <button key={item.id} type="button" role="tab" aria-selected={i === index} aria-label={`${i + 1}: ${item.name}`} className={i === index ? "active" : ""} onClick={() => pickBarber(i)}>{i + 1}</button>
               ))}
@@ -365,7 +365,7 @@ export default function Booking({ settings, services, barbers, today, closedDays
       {step === "service" && (
         <section className="mf-step mf-anim" aria-label="Elige tu servicio">
           <Progress step={step} />
-          <Chip barber={barber} label="Tu barbero" onChange={() => go("barber")} />
+          <Chip barber={barber} label="Tu profesional" onChange={() => go("barber")} />
           <Display as="h1">ELIGE TU SERVICIO</Display>
           <div className="mf-services" role="radiogroup" aria-label="Servicios">
             {services.map((item, i) => {
@@ -451,7 +451,7 @@ export default function Booking({ settings, services, barbers, today, closedDays
           <Display as="h1">REVISA TU CITA</Display>
           <div className="mf-ticket">
             <div className="mf-ticket-top">
-              <div className="mf-ticket-who"><small>Tu barbero</small><strong>{upper(firstName(barber.name))}</strong></div>
+              <div className="mf-ticket-who"><small>Tu profesional</small><strong>{upper(firstName(barber.name))}</strong></div>
               <div className="mf-ticket-photo"><BarberPhoto barber={barber} /></div>
               <p className="mf-ticket-time"><span>{chosen.clock}</span><em>{chosen.half}</em></p>
             </div>
@@ -535,7 +535,7 @@ function Header({ shopName, look, home: homeHref, step, onHome, onBookings }: { 
       <nav aria-label="Reserva">
         <button type="button" className={home ? "active" : ""} aria-current={home ? "page" : undefined} onClick={onHome}>Inicio</button>
         <button type="button" className={!home ? "active" : ""} aria-current={!home ? "page" : undefined} onClick={onBookings} disabled={step === "done"}>Reservas</button>
-        <Link href={homeHref} className="mf-icon" aria-label="Página de la barbería"><Store size={19} /></Link>
+        <Link href={homeHref} className="mf-icon" aria-label="Página del salón"><Store size={19} /></Link>
       </nav>
     </header>
   );

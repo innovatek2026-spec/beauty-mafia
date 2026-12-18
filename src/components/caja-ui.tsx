@@ -1,7 +1,7 @@
 "use client";
 
 // Caja y comisiones, productos, clientes que no vuelven, sellos, abono (owner settings) and the Instagram card.
-// Shared by the owner panel (/admin) and the barber app (/barbero) where it applies.
+// Shared by the owner panel (/admin) and the barber app (/profesional) where it applies.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BadgeCheck, Check, CircleAlert, Link2, RotateCw, ShieldCheck, Stamp, Banknote, CalendarHeart, ChevronLeft, ChevronRight, Copy, Gift, Camera as Instagram, Minus, Package, Plus, Receipt, Send, Trash2, UserX, Wallet } from "lucide-react";
 import type { Booking, Product } from "@/lib/types";
@@ -134,7 +134,7 @@ export function CompleteSheet({ booking, post, products, rewardDue, stampsOn, on
         ...(withCode ? { stampCode: code } : {}),
       });
       const paid = `${price(total)} en ${METHODS.find((m) => m.id === method)?.label.toLowerCase()}`;
-      if (free && !booking.freeReward) onDone("Corte gratis canjeado ✓ · sellos reiniciados");
+      if (free && !booking.freeReward) onDone("Servicio gratis canjeado ✓ · sellos reiniciados");
       else if (withCode && r.stampVerified) onDone(`Código correcto ✓ · sello sumado${r.stamps ? ` (${r.stamps.count} de ${r.stamps.every})` : ""} · ${paid}`);
       else if (askCode) onDone(`Realizada sin sello · ${paid}`);
       else onDone(`Realizada · ${paid}`);
@@ -158,7 +158,7 @@ export function CompleteSheet({ booking, post, products, rewardDue, stampsOn, on
         <label className={`cj-free ${free ? "on" : ""}`}>
           <input type="checkbox" checked={free} onChange={(e) => { setFree(e.target.checked); setCharged(String(e.target.checked ? 0 : booking.price)); }} />
           <Gift size={18} aria-hidden="true" />
-          <span><b>Este corte es gratis</b><small>{freeNeedsCode ? "Tarjeta completa. Para canjearlo, confirma el código del cliente." : "Tarjeta de sellos completa: lo paga el local y el barbero recibe su comisión igual."}</small></span>
+          <span><b>Este servicio es gratis</b><small>{freeNeedsCode ? "Tarjeta completa. Para canjearlo, confirma el código del cliente." : "Tarjeta de sellos completa: lo paga el local y la profesional recibe su comisión igual."}</small></span>
         </label>
       )}
       {deposit > 0 && <p className="cj-deposit"><Wallet size={14} aria-hidden="true" /> Abono pagado online: <b>{price(deposit)}</b> (ya está en la cuenta de Mercado Pago del local)</p>}
@@ -208,7 +208,7 @@ export function CompleteSheet({ booking, post, products, rewardDue, stampsOn, on
           <button type="button" className="pk-btn wide ghost sv-skip" disabled={busy || !method || freeNeedsCode} onClick={() => void save(false)}>
             {editing ? "Guardar sin verificar" : "Marcar sin sello (no coincide / sin teléfono)"}
           </button>
-          {freeNeedsCode && <p className="pk-hint sv-tip">El corte gratis solo se canjea con el código correcto.</p>}
+          {freeNeedsCode && <p className="pk-hint sv-tip">El servicio gratis solo se canjea con el código correcto.</p>}
         </div>
       ) : (
         <button type="button" className="pk-btn wide" disabled={busy || !method} onClick={() => void save(false)}>
@@ -291,12 +291,12 @@ function Closing({ post, products, barbers, today, stamp, onChanged, say }: { po
         </ul>
       )}
       {t.free > 0 && (
-        <p className="cj-freecost"><Gift size={15} aria-hidden="true" /> <span><b>Corte gratis (sellos)</b>: {t.free} · costo para el local {price(t.freeCost)} <small>(comisión pagada al barbero sobre el precio normal {price(t.freeValue)})</small></span></p>
+        <p className="cj-freecost"><Gift size={15} aria-hidden="true" /> <span><b>Servicio gratis (sellos)</b>: {t.free} · costo para el local {price(t.freeCost)} <small>(comisión pagada a la profesional sobre el precio normal {price(t.freeValue)})</small></span></p>
       )}
-      <h4 className="st-h4">Por barbero</h4>
+      <h4 className="st-h4">Por profesional</h4>
       {data.perBarber.length === 0 ? <p className="pk-muted">Todavía no hay citas realizadas en este período.</p> : (
         <div className="st-table cj-table" role="table">
-          <div role="row" className="th"><span>Barbero</span><span>Total</span><span>Comisión</span><span>Local</span></div>
+          <div role="row" className="th"><span>Profesional</span><span>Total</span><span>Comisión</span><span>Local</span></div>
           {data.perBarber.map((b) => (
             <div role="row" key={b.barberId}>
               <span>{b.name}<small>{b.count} serv.{b.tips ? ` · propinas ${price(b.tips)}` : ""}{b.products ? ` · prod. ${price(b.products)}` : ""}{b.free ? ` · ${b.free} gratis` : ""}</small></span>
@@ -306,7 +306,7 @@ function Closing({ post, products, barbers, today, stamp, onChanged, say }: { po
           <div role="row" className="tf"><span>Total</span><span>{price(t.services)}</span><span>{price(t.commissions)}</span><span><b>{price(t.services - t.commissions)}</b></span></div>
         </div>
       )}
-      <p className="pk-hint">Comisión: % de cada barbero sobre lo cobrado por sus servicios (pestaña «Comisiones»). Las propinas son 100 % del barbero. Los productos van al local.</p>
+      <p className="pk-hint">Comisión: % de cada profesional sobre lo cobrado por sus servicios (pestaña «Comisiones»). Las propinas son 100 % de la profesional. Los productos van al local.</p>
       <h4 className="st-h4"><Package size={15} aria-hidden="true" /> Productos vendidos</h4>
       {data.products.length === 0 ? <p className="pk-muted">Sin ventas de productos.</p> : (
         <ul className="cj-methods-list">{data.products.map((p) => <li key={p.name}><span>{p.name} <small>× {p.qty}</small></span><b>{price(p.total)}</b></li>)}</ul>
@@ -361,10 +361,10 @@ function Commissions({ post, say }: { post: Post; say: (t: string) => void }) {
   const [edit, setEdit] = useState<Record<number, string>>({});
   useEffect(() => { post<Cash>({ action: "cashReport", period: "dia" }).then((d) => setRows(d.commissions)).catch(() => setRows([])); }, [post]);
   if (!rows) return <p className="pk-loading">Cargando…</p>;
-  if (!rows.length) return <p className="pk-muted pk-empty">Agrega a tus barberos para definir su comisión.</p>;
+  if (!rows.length) return <p className="pk-muted pk-empty">Agrega a tus profesionales para definir su comisión.</p>;
   return (
     <div className="pk-card cj-comm">
-      <p className="pk-hint">Porcentaje que se lleva cada barbero de lo cobrado por sus servicios. Por defecto 50 %. Se guarda en cada cita al marcarla realizada (cambiarlo no altera lo ya registrado).</p>
+      <p className="pk-hint">Porcentaje que se lleva cada profesional de lo cobrado por sus servicios. Por defecto 50 %. Se guarda en cada cita al marcarla realizada (cambiarlo no altera lo ya registrado).</p>
       {rows.map((r) => {
         const value = edit[r.barberId] ?? String(r.pct);
         const changed = value !== String(r.pct);
@@ -441,7 +441,7 @@ export function LostClientsView({ post, shopName, slug, showBarber, say }: { pos
   const link = (c: Lost["clients"][number]) => {
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const params = new URLSearchParams({ tel: c.phone, nombre: clean(c.name) });
-    if (c.barberId) params.set("barbero", String(c.barberId));
+    if (c.barberId) params.set("profesional", String(c.barberId));
     if (c.serviceId) params.set("servicio", String(c.serviceId));
     return `${origin}/${slug}/reservar?${params}`;
   };
@@ -477,14 +477,14 @@ export function StampsSettings({ every, act, wallet = false }: { every: number; 
   const save = async (value: number, done: string) => { setBusy(true); setError(""); try { await act({ action: "saveStamps", every: value }, done); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar."); } setBusy(false); };
   return (
     <div className="pk-card cj-setting">
-      <div className="cj-setting-head"><CalendarHeart size={20} aria-hidden="true" /><span><b>Tarjeta de sellos</b><small>Premia a tus clientes frecuentes: cada {n} cortes, 1 gratis.</small></span>
+      <div className="cj-setting-head"><CalendarHeart size={20} aria-hidden="true" /><span><b>Tarjeta de sellos</b><small>Premia a tus clientes frecuentes: cada {n} servicios, 1 gratis.</small></span>
         <label className="cj-switch"><input type="checkbox" checked={on} disabled={busy} onChange={(e) => { setOn(e.target.checked); void save(e.target.checked ? n : 0, e.target.checked ? "Tarjeta de sellos activada" : "Tarjeta de sellos apagada"); }} /><i aria-hidden="true" /><span className="sr">Activar</span></label></div>
       {on && (<>
-        <p className="pk-muted st-label">Cada cuántos cortes, uno gratis</p>
-        <div className="st-chips">{[5, 6, 8, 10, 12].map((x) => <button key={x} type="button" className={n === x ? "on" : ""} disabled={busy} onClick={() => { setN(x); void save(x, `Cada ${x} cortes, 1 gratis`); }}>{x}</button>)}</div>
+        <p className="pk-muted st-label">Cada cuántos servicios, uno gratis</p>
+        <div className="st-chips">{[5, 6, 8, 10, 12].map((x) => <button key={x} type="button" className={n === x ? "on" : ""} disabled={busy} onClick={() => { setN(x); void save(x, `Cada ${x} servicios, 1 gratis`); }}>{x}</button>)}</div>
         <StampCard stamps={{ every: n, count: Math.min(3, n - 1), due: false }} title="Así lo ve tu cliente" compact />
-        <p className="pk-hint">Cuenta las visitas realizadas de cada cliente (por su WhatsApp) en toda la barbería, con cualquier barbero. Cuando completa la tarjeta, su cita muestra «Este corte es gratis»; al marcarla realizada como gratis, la tarjeta vuelve a cero. El corte gratis lo paga el local: el barbero recibe su comisión sobre el precio normal.</p>
-        {wallet && <p className="pk-hint">📲 Tus clientes también pueden guardarla en <b>Google Wallet</b> (botón en su confirmación, en el enlace de su cita y en la ficha del cliente). Se actualiza sola con cada corte y avisa cuando el corte gratis está listo. Agrega las coordenadas del local arriba para que aparezca al pasar cerca.</p>}
+        <p className="pk-hint">Cuenta las visitas realizadas de cada cliente (por su WhatsApp) en todo el salón, con cualquier profesional. Cuando completa la tarjeta, su cita muestra «Este servicio es gratis»; al marcarla realizada como gratis, la tarjeta vuelve a cero. El servicio gratis lo paga el local: la profesional recibe su comisión sobre el precio normal.</p>
+        {wallet && <p className="pk-hint">📲 Tus clientes también pueden guardarla en <b>Google Wallet</b> (botón en su confirmación, en el enlace de su cita y en la ficha del cliente). Se actualiza sola con cada servicio y avisa cuando el servicio gratis está listo. Agrega las coordenadas del local arriba para que aparezca al pasar cerca.</p>}
       </>)}
       {error && <p className="pk-error">{error}</p>}
     </div>

@@ -97,7 +97,7 @@ export async function looseSale(shopId: number, body: Record<string, unknown>) {
   const method = isMethod(body.method) ? body.method : null;
   if (!method) return "Elige cómo pagó.";
   const barberId = int(body.barberId) > 0 ? int(body.barberId) : null;
-  if (barberId && !(await getBarber(shopId, barberId))) return "Ese barbero no existe.";
+  if (barberId && !(await getBarber(shopId, barberId))) return "Esa profesional no existe.";
   try {
     const total = await tx((client) => addSales(client, shopId, lines, { bookingId: null, barberId, method, day: todayInChile() }));
     return { ok: true, total };
@@ -119,7 +119,7 @@ export async function stampState(shopId: number, every: number, phone: string, e
   return { every, count, due: count >= every };
 }
 
-/** Phones of the shop whose next visit is free (for the "Este corte es gratis" badge). */
+/** Phones of the shop whose next visit is free (for the "Este servicio es gratis" badge). */
 export async function rewardPhones(shopId: number, every: number) {
   if (!(every > 0)) return [];
   const rows = await q<{ client_phone: string }>(
@@ -131,7 +131,7 @@ export async function rewardPhones(shopId: number, every: number) {
 
 export async function saveStamps(shopId: number, every: unknown) {
   const n = int(every);
-  if (!(n === 0 || (n >= 2 && n <= 30))) return "Elige cada cuántos cortes (2 a 30) o apágala.";
+  if (!(n === 0 || (n >= 2 && n <= 30))) return "Elige cada cuántos servicios (2 a 30) o apágala.";
   await q("update bm_shops set stamps_every = $1, updated_at = now() where id = $2", [n, shopId]);
   return null;
 }
@@ -172,9 +172,9 @@ export async function completeBooking(shop: { id: number; stampsEvery: number },
       let free = body.freeReward === true;
       if (free && !booking.free_reward) {
         // Redeeming the free cut needs the same proof as a stamp: the code (or a visit already verified).
-        if (!verified && !wasVerified) throw new Refused("Para canjear el corte gratis, confirma primero el código que le llegó al cliente.");
+        if (!verified && !wasVerified) throw new Refused("Para canjear el servicio gratis, confirma primero el código que le llegó al cliente.");
         const stamps = await stampState(shop.id, shop.stampsEvery, String(booking.client_phone), id, client);
-        if (!stamps?.due) throw new Refused("Este cliente todavía no tiene un corte gratis.");
+        if (!stamps?.due) throw new Refused("Este cliente todavía no tiene un servicio gratis.");
       }
       if (!shop.stampsEvery && !booking.free_reward) free = false;
       const charged = body.charged === undefined || body.charged === "" || body.charged === null ? (free ? 0 : Number(booking.price)) : int(body.charged);
@@ -208,7 +208,7 @@ export async function setCommission(shopId: number, barberId: number, pct: unkno
   const value = int(pct);
   if (!(value >= 0 && value <= 100)) return "La comisión va de 0 a 100 %.";
   const rows = await q("update bm_barbers set commission = $1 where id = $2 and shop_id = $3 and not deleted returning id", [value, barberId, shopId]);
-  return rows.length ? null : "Ese barbero no existe.";
+  return rows.length ? null : "Esa profesional no existe.";
 }
 
 // ——— Caja: cierre del día / semana / mes ———
@@ -275,7 +275,7 @@ export async function cashReport(shopId: number, periodInput: unknown, dateInput
     addTo(s.pay_method, s.total);
     const p = products.get(s.name) ?? { name: s.name, qty: 0, total: 0 };
     p.qty += s.qty; p.total += s.total; products.set(s.name, p);
-    if (s.barber_id) row(s.barber_id, barbers.find((b) => Number(b.id) === s.barber_id)?.name ?? "Barbero").products += s.total;
+    if (s.barber_id) row(s.barber_id, barbers.find((b) => Number(b.id) === s.barber_id)?.name ?? "Profesional").products += s.total;
   }
   const sum = (f: (r: (typeof done)[number]) => number) => done.reduce((a, r) => a + f(r), 0);
   const services = sum((r) => r.amount);
@@ -286,7 +286,7 @@ export async function cashReport(shopId: number, periodInput: unknown, dateInput
   return {
     period, from, to, today: todayInChile(),
     totals: { count: done.length, services, tips, products: productsTotal, total: services + tips + productsTotal, commissions, local: services - commissions + productsTotal, free: done.filter((r) => r.free_reward).length,
-      /** "Corte gratis (sellos)": what the free cuts cost the local (the commissions it still pays) and their regular value. */
+      /** "Servicio gratis (sellos)": what the free cuts cost the local (the commissions it still pays) and their regular value. */
       freeCost: done.filter((r) => r.free_reward).reduce((a, r) => a + commissionOf(r) - r.amount, 0),
       freeValue: done.filter((r) => r.free_reward).reduce((a, r) => a + r.price, 0),
       unregistered: done.filter((r) => !r.pay_method).length },

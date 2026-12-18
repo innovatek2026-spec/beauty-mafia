@@ -9,7 +9,7 @@ const str = (v: unknown) => (v == null ? "" : String(v));
 export const settingsFrom = (row: Row): Settings & { hasPassword: boolean } => ({
   id: Number(row.id),
   slug: str(row.slug),
-  shopName: str(row.shop_name) || "Barbería",
+  shopName: str(row.shop_name) || "Salón",
   tagline: str(row.tagline),
   city: str(row.city),
   address: str(row.address),
@@ -32,6 +32,7 @@ export const settingsFrom = (row: Row): Settings & { hasPassword: boolean } => (
   themeAccent: row.theme_accent ? str(row.theme_accent) : null,
   themeBg: row.theme_bg ? str(row.theme_bg) : null,
   logoId: row.logo_id ? Number(row.logo_id) : null,
+  businessType: str(row.business_type) || "salon",
 });
 
 /** The shop's colours as CSS variables, its logo and initials (see src/lib/theme.ts). */
@@ -61,17 +62,17 @@ export async function getShopByOwnerEmail(email: string) {
 export const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 /** Paths the platform itself uses (a shop can never take them). */
 export const RESERVED_SLUGS = new Set([
-  "admin", "api", "app", "barbero", "barberos", "super", "registro", "reservar", "privacidad", "terminos", "ingresar", "login", "logout", "precios", "planes",
+  "admin", "api", "app", "profesional", "profesionales", "super", "registro", "reservar", "privacidad", "terminos", "ingresar", "login", "logout", "precios", "planes",
   "ayuda", "soporte", "blog", "static", "public", "assets", "fonts", "seed", "_next", "favicon.ico", "icon.png", "apple-icon.png", "robots.txt", "sitemap.xml", "og.jpg", "www", "demo",
   ...LEGAL_SLUGS,
 ]);
 
 export function slugify(name: string) {
   const base = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 34).replace(/-+$/, "");
-  return base.length >= 3 ? base : `barberia-${base || "nueva"}`.replace(/-+$/, "");
+  return base.length >= 3 ? base : `salon-${base || "nuevo"}`.replace(/-+$/, "");
 }
 
-/** A free slug based on the shop name ("barberia-don-pepe", then "-2", "-3"…). */
+/** A free slug based on the shop name ("salon-glamour", then "-2", "-3"…). */
 export async function freeSlug(name: string) {
   const base = slugify(name);
   for (let i = 1; i < 50; i++) {

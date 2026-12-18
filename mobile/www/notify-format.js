@@ -1,4 +1,4 @@
-// Shared by the app (window): "Nueva reserva 💈" / "Juan · Corte + barba · mañana 16:00".
+// Shared by the app (window): "Nueva reserva 💅" / "Camila · Esmaltado permanente · mañana 16:00".
 // Same wording as the site's Firebase push (src/lib/push.ts bookingPush). Written without Intl, which
 // the background runner's JavaScript engine may not have (runners/check.js keeps its own copy).
 (function (root) {
@@ -21,7 +21,7 @@
     var first = String(item.customerName || "Cliente").trim().split(/\s+/)[0];
     var when = (dayWords(item.date) + " " + (item.time || "")).trim();
     var body = [first, item.serviceName || "", when].filter(Boolean).join(" · ");
-    return { title: "Nueva reserva 💈", body: body };
+    return { title: "Nueva reserva 💅", body: body };
   }
   root.BMFormat = { bookingText: bookingText };
 })(typeof window !== "undefined" ? window : globalThis);

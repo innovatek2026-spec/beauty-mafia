@@ -113,7 +113,7 @@ export default function SuperApp() {
       </header>
       <section className="pk-section">
         <div className="pk-stats pk-super-stats">
-          <div><strong>{data.shops.length}</strong><small>Barberías</small></div>
+          <div><strong>{data.shops.length}</strong><small>Salones</small></div>
           <div><strong>{counts.trial}</strong><small>En prueba</small></div>
           <div><strong>{counts.active}</strong><small>Activas</small></div>
           <div><strong>{counts.suspended}</strong><small>Suspendidas</small></div>
@@ -126,7 +126,7 @@ export default function SuperApp() {
         {error && <p className="pk-error" style={{ marginBottom: 12 }}>{error}</p>}
 
         <div className="pk-super-tools">
-          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar nombre, enlace, correo o ciudad" aria-label="Buscar barbería" enterKeyHint="search" />
+          <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar nombre, enlace, correo o ciudad" aria-label="Buscar salón" enterKeyHint="search" />
           <div className="pk-chips" role="tablist" aria-label="Estado">
             {FILTERS.map((f) => (
               <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} className={filter === f.id ? "active" : ""} onClick={() => setFilter(f.id)}>{f.label} <em>{counts[f.id]}</em></button>
@@ -141,12 +141,12 @@ export default function SuperApp() {
               <option value="mrr">MRR (mayor primero)</option>
             </select>
           </label>
-          <p className="pk-muted">{shops.length} de {data.shops.length} barbería(s){updatedAt ? ` · actualizado ${updatedAt.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}` : ""}</p>
+          <p className="pk-muted">{shops.length} de {data.shops.length} salón(s){updatedAt ? ` · actualizado ${updatedAt.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", timeZone: "America/Santiago" })}` : ""}</p>
         </div>
 
         <div className="pk-list">
           {shops.map((s) => <ShopRow key={s.id} shop={s} act={act} reload={load} say={(t) => { setToast(t); window.setTimeout(() => setToast(""), 3500); }} />)}
-          {!shops.length && <p className="pk-muted pk-empty">Ninguna barbería coincide.</p>}
+          {!shops.length && <p className="pk-muted pk-empty">Ningún salón coincide.</p>}
         </div>
         <PushCard push={data.push} native={native} say={(t) => { setToast(t); window.setTimeout(() => setToast(""), 3500); }} reload={load} />
         {data.log && data.log.length > 0 && (
@@ -160,11 +160,7 @@ export default function SuperApp() {
             </ul>
           </details>
         )}
-        <details className="pk-card" style={{ marginTop: 16 }}>
-          <summary>Antes de publicar: copiar de nuevo la barbería de demostración desde la app anterior</summary>
-          <p className="pk-hint">Trae a la barbería 1 las reservas, barberos, servicios y datos que tiene hoy la app anterior (barber-mafia en producción). Las reservas de prueba hechas aquí para la barbería 1 se reemplazan.</p>
-          <button type="button" className="pk-btn" onClick={() => { if (confirm("¿Copiar de nuevo la barbería 1 desde la app anterior?")) void act({ action: "resyncDemo" }, "Barbería 1 copiada de nuevo"); }}>Copiar ahora</button>
-        </details>
+        {/* Barber Mafia's "copy shop 1 from the old app" does not exist in Beauty Mafia. */}
       </section>
       {toast && <div className="pk-toast" role="status">{toast}</div>}
     </main>
@@ -202,11 +198,11 @@ function ShopRow({ shop: s, act, reload, say }: { shop: Shop; act: (body: Record
       </summary>
       <div className="pk-super-body">
         <dl className="pk-super-facts">
-          <div><dt>Dueño</dt><dd><a href={`mailto:${s.ownerEmail}`}>{s.ownerEmail}</a></dd></div>
+          <div><dt>Dueña</dt><dd><a href={`mailto:${s.ownerEmail}`}>{s.ownerEmail}</a></dd></div>
           {wa && <div><dt>WhatsApp</dt><dd><a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">+{wa}</a></dd></div>}
           <div><dt>Página</dt><dd><a href={`/${s.slug}`} target="_blank" rel="noopener noreferrer">/{s.slug}</a></dd></div>
           <div><dt>Creada</dt><dd>{fmt(s.createdAt)}</dd></div>
-          <div><dt>Equipo</dt><dd>{s.barbers} barbero(s) · {s.bookings} reserva(s)</dd></div>
+          <div><dt>Equipo</dt><dd>{s.barbers} profesional(s) · {s.bookings} reserva(s)</dd></div>
           {!s.exempt && (
             <>
               <div><dt>Prueba hasta</dt><dd>{fmt(s.trialEndsAt)}</dd></div>
@@ -239,7 +235,7 @@ function ShopRow({ shop: s, act, reload, say }: { shop: Shop; act: (body: Record
             </div>
           </div>
         )}
-        {s.exempt || s.id === 1 ? <p className="pk-protected">🔒 Barbería protegida: no se puede eliminar.</p> : <DeleteShop shop={s} reload={reload} say={say} />}
+        {s.exempt || s.id === 1 ? <p className="pk-protected">🔒 Salón protegido: no se puede eliminar.</p> : <DeleteShop shop={s} reload={reload} say={say} />}
       </div>
     </details>
   );
@@ -248,7 +244,7 @@ function ShopRow({ shop: s, act, reload, say }: { shop: Shop; act: (body: Record
 type Preview = { id: number; slug: string; name: string; mpActive: boolean; mpStatus: string | null; paidAhead: boolean; paidUntil: string | null; plan: string | null;
   counts: { barbers: number; services: number; bookings: number; clients: number; notes: number; walletPasses: number; payments: number; products: number; images: number } };
 
-/** "Eliminar barbería": loads what would be deleted, asks to type the slug, warns about a paid plan / MP subscription. */
+/** "Eliminar salón": loads what would be deleted, asks to type the slug, warns about a paid plan / MP subscription. */
 function DeleteShop({ shop: s, reload, say }: { shop: Shop; reload: () => Promise<unknown>; say: (t: string) => void }) {
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -266,7 +262,7 @@ function DeleteShop({ shop: s, reload, say }: { shop: Shop; reload: () => Promis
     setBusy(true); setError("");
     try {
       const r = await api<{ mpCancelled?: boolean }>("/api/super", { action: "deleteShop", shopId: s.id, confirm: typed, forceMp: force });
-      say(`Barbería «${s.name}» eliminada${r.mpCancelled ? " · suscripción de Mercado Pago cancelada" : ""}`);
+      say(`Salón «${s.name}» eliminada${r.mpCancelled ? " · suscripción de Mercado Pago cancelada" : ""}`);
       setOpen(false);
       await reload();
     } catch (e) {
@@ -275,26 +271,26 @@ function DeleteShop({ shop: s, reload, say }: { shop: Shop; reload: () => Promis
     }
     setBusy(false);
   }
-  if (!open) return <div className="pk-danger-zone"><button type="button" className="pk-btn small danger" onClick={() => void start()}>Eliminar barbería</button></div>;
+  if (!open) return <div className="pk-danger-zone"><button type="button" className="pk-btn small danger" onClick={() => void start()}>Eliminar salón</button></div>;
   const c = preview?.counts;
   const paid = preview ? preview.mpActive || preview.paidAhead : s.mpStatus === "authorized";
   return (
     <div className="pk-danger-zone" role="group" aria-label={`Eliminar ${s.name}`}>
       <strong>Eliminar «{s.name}» para siempre</strong>
-      <p className="pk-hint">Se borran la barbería y todos sus datos. No se puede deshacer.</p>
+      <p className="pk-hint">Se borran el salón y todos sus datos. No se puede deshacer.</p>
       {c ? (
         <ul>
-          <li>{c.barbers} barbero(s), {c.services} servicio(s), {c.products} producto(s)</li>
+          <li>{c.barbers} profesional(s), {c.services} servicio(s), {c.products} producto(s)</li>
           <li>{c.bookings} reserva(s) de {c.clients} cliente(s), {c.notes} nota(s) de clientes</li>
           <li>{c.payments} pago(s) registrados, {c.images} imagen(es), {c.walletPasses} tarjeta(s) Wallet</li>
-          <li>Accesos del dueño y de sus barberos (dejan de funcionar)</li>
+          <li>Accesos de la dueña y de sus profesionales (dejan de funcionar)</li>
         </ul>
       ) : !error && <p className="pk-muted">Cargando…</p>}
       {paid && (
         <p className="pk-danger-warn">⚠ Tiene un plan pagado{preview?.paidUntil && preview.paidAhead ? ` hasta ${fmt(preview.paidUntil)}` : ""}{preview?.mpActive ? ` y una suscripción de Mercado Pago (${preview.mpStatus}). Se cancelará en Mercado Pago antes de borrar.` : "."} Lo ya pagado no se reembolsa automáticamente.</p>
       )}
       <label><span>Escribe <b>{s.slug}</b> para confirmar</span>
-        <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={s.slug} aria-label="Confirmar enlace de la barbería" />
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={s.slug} aria-label="Confirmar enlace del salón" />
       </label>
       {error && <p className="pk-error">{error}</p>}
       <div className="pk-super-act">
@@ -317,7 +313,7 @@ function ShopPhoto({ logo, name }: { logo: string; name: string }) {
 type NativePush = { available: boolean; state: "idle" | "asking" | "on" | "denied" | "error"; detail: string };
 
 /**
- * Inside the Barber Mafia Admin app (Capacitor, plugins injected into this page): creates the "nuevas_barberias"
+ * Inside the Beauty Mafia Admin app (Capacitor, plugins injected into this page): creates the "nuevas_salones"
  * channel (high importance, "venta" sound), asks for permission, registers with Firebase and sends the token
  * to /api/super. In a normal browser it does nothing.
  */
@@ -339,8 +335,8 @@ function useAdminPush(signedIn: boolean): NativePush {
     const appVersion = Number((navigator.userAgent.match(/BarberMafiaAdmin\/(\d+\.\d+)/) || [])[1] || 0);
     const coin = appVersion >= 1.3;
     const channel = coin
-      ? { id: "nuevas_barberias_moneda", name: "Nuevas barberías (sonido de moneda)", description: "Aviso con sonido de moneda cada vez que una barbería se registra", importance: 4, visibility: 1, vibration: true, sound: "moneda.ogg", lights: true, lightColor: "#FF6A13" }
-      : { id: "nuevas_barberias", name: "Nuevas barberías (sonido de venta)", description: "Aviso con sonido cada vez que una barbería se registra", importance: 5, visibility: 1, vibration: true, sound: "venta.ogg", lights: true, lightColor: "#FF6A13" };
+      ? { id: "nuevas_salones_moneda", name: "Nuevos salones (sonido de moneda)", description: "Aviso con sonido de moneda cada vez que un salón se registra", importance: 4, visibility: 1, vibration: true, sound: "moneda.ogg", lights: true, lightColor: "#E9A1B8" }
+      : { id: "nuevas_salones", name: "Nuevos salones (sonido de venta)", description: "Aviso con sonido cada vez que un salón se registra", importance: 5, visibility: 1, vibration: true, sound: "venta.ogg", lights: true, lightColor: "#E9A1B8" };
     const make = local?.createChannel ? local : push.createChannel ? push : null;
     push.addListener("registration", (t) => {
       const token = (t as { value?: string })?.value ?? "";
@@ -353,7 +349,7 @@ function useAdminPush(signedIn: boolean): NativePush {
     // In the foreground Android does not show the push itself: show it as a local notification on the same channel.
     push.addListener("pushNotificationReceived", (n) => {
       const msg = n as { title?: string; body?: string; data?: Record<string, string> };
-      const title = msg.title || msg.data?.title || "Nueva barbería 💈";
+      const title = msg.title || msg.data?.title || "Nuevo salón 💅";
       const body = msg.body || msg.data?.body || "";
       if (local?.schedule) void local.schedule({ notifications: [{ id: Math.floor(Date.now() % 2_000_000_000), title, body, autoCancel: true, channelId: channel.id, sound: channel.sound }] }).catch(() => undefined);
     });
@@ -373,17 +369,17 @@ function useAdminPush(signedIn: boolean): NativePush {
   return status;
 }
 
-/** "Avisos de nuevas barberías": state of this phone and a test button. */
+/** "Avisos de nuevos salones": state of this phone and a test button. */
 function PushCard({ push, native, say, reload }: { push?: { ready: boolean; devices: number }; native: NativePush; say: (t: string) => void; reload: () => Promise<unknown> }) {
   const [busy, setBusy] = useState(false);
   if (!push) return null;
   const phone = native.available
-    ? native.state === "on" ? "Este teléfono recibe los avisos ✓" : native.state === "denied" ? "Permiso de notificaciones negado: actívalo en Ajustes › Apps › Barber Mafia Admin › Notificaciones." : native.state === "error" ? `No se pudo activar en este teléfono (${native.detail}).` : "Activando avisos en este teléfono…"
-    : "Ábrelo desde la app Barber Mafia Admin (1.1 o superior) para recibir los avisos en tu celular.";
+    ? native.state === "on" ? "Este teléfono recibe los avisos ✓" : native.state === "denied" ? "Permiso de notificaciones negado: actívalo en Ajustes › Apps › Beauty Mafia Admin › Notificaciones." : native.state === "error" ? `No se pudo activar en este teléfono (${native.detail}).` : "Activando avisos en este teléfono…"
+    : "Ábrelo desde la app Beauty Mafia Admin (1.1 o superior) para recibir los avisos en tu celular.";
   return (
-    <section className="pk-card pk-push-card" aria-label="Avisos de nuevas barberías">
-      <strong>Avisos de nuevas barberías 💈</strong>
-      <p className="pk-hint">Cada vez que una barbería se registra y empieza su prueba de 3 días te llega una notificación con sonido de venta.</p>
+    <section className="pk-card pk-push-card" aria-label="Avisos de nuevos salones">
+      <strong>Avisos de nuevos salones 💅</strong>
+      <p className="pk-hint">Cada vez que un salón se registra y empieza su prueba de 3 días te llega una notificación con sonido de venta.</p>
       <p className="pk-muted">{phone}</p>
       <p className="pk-muted">{push.ready ? `${push.devices} teléfono(s) registrado(s).` : "Push no configurado en este ambiente (falta FIREBASE_SERVICE_ACCOUNT)."}</p>
       {push.ready && push.devices > 0 && (

@@ -8,8 +8,5 @@ mobile/node_modules
 mobile/android
 mobile/dist
 mobile/google-services.json
-mobile-admin/node_modules
-mobile-admin/android
-mobile-admin/dist
-mobile-admin/google-services.json
-mobile-admin/signing
+mobile/signing
+.secret

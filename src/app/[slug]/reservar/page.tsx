@@ -13,12 +13,12 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const shop = await publicShop((await params).slug);
-  return { title: { absolute: shop ? `Reserva tu hora · ${shop.shopName}` : "Barbería no encontrada" } };
+  return { title: { absolute: shop ? `Reserva tu hora · ${shop.shopName}` : "Salón no encontrada" } };
 }
 
 export async function generateViewport({ params }: Props): Promise<Viewport> {
   const shop = await publicShop((await params).slug);
-  return { themeColor: shop ? shopLook(shop).themeColor : "#ff6a13", width: "device-width", initialScale: 1, viewportFit: "cover" };
+  return { themeColor: shop ? shopLook(shop).themeColor : "#fbeef0", width: "device-width", initialScale: 1, viewportFit: "cover" };
 }
 
 export default async function ReservePage({ params, searchParams }: Props) {
@@ -28,5 +28,5 @@ export default async function ReservePage({ params, searchParams }: Props) {
   if (isSuspended(shop)) return <Unavailable name={shop.shopName} look={shopLook(shop)} />;
   const query = await searchParams;
   const data = await loadPublic(shop);
-  return <Booking {...data} preset={{ barberId: Number(one(query.barbero)) || 0, serviceId: Number(one(query.servicio)) || 0, phone: one(query.tel).slice(0, 30), name: one(query.nombre).slice(0, 100) }} />;
+  return <Booking {...data} preset={{ barberId: Number(one(query.profesional)) || 0, serviceId: Number(one(query.servicio)) || 0, phone: one(query.tel).slice(0, 30), name: one(query.nombre).slice(0, 100) }} />;
 }

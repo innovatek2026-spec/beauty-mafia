@@ -13,7 +13,7 @@ export async function addBlock(shopId: number, body: Record<string, unknown>, ba
   if (partial && (!isTime(body.startTime) || !isTime(body.endTime) || body.endTime <= body.startTime)) return "Revisa el horario del bloqueo.";
   if (barberId !== null) {
     const [own] = await q("select 1 from bm_barbers where id = $1 and shop_id = $2 and not deleted", [barberId, shopId]);
-    if (!own) return "Ese barbero no existe.";
+    if (!own) return "Esa profesional no existe.";
   }
   await q("insert into bm_blocks (shop_id, barber_id, start_date, end_date, start_time, end_time, reason) values ($1,$2,$3,$4,$5,$6,$7)", [shopId, barberId, startDate, endDate, partial ? body.startTime : null, partial ? body.endTime : null, text(body.reason, 120)]);
   return null;

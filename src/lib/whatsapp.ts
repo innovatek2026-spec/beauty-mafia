@@ -22,7 +22,7 @@ export { bookingText, barberConfirmText, confirmedCaption };
 
 const env = (key: string) => process.env[key]?.trim() ?? "";
 const GRAPH_VERSION = "v21.0";
-export const DEFAULT_GREETING = "¡Hola, *{nombre}*! 👋\nBienvenido a *{barberia}* 💈\n\nElige en qué te podemos ayudar hoy 👇";
+export const DEFAULT_GREETING = "¡Hola, *{nombre}*! 👋\nBienvenida a *{salon}* 💅\n\nElige en qué te podemos ayudar hoy 👇";
 const HELP_PAUSE_HOURS = 2;
 
 export const BTN = { book: "bm_book", where: "bm_where", help: "bm_help", confirm: "bm_confirm:" } as const;
@@ -41,7 +41,7 @@ export const waBotEnabled = () => env("WA_BOT_ENABLED") === "1";
 export const waReady = () => waBotEnabled() && Boolean(env("WA_TOKEN") && env("WA_PHONE_NUMBER_ID"));
 /** Where links in messages point: this deployment on a Vercel preview, else SITE_URL. */
 export const siteUrl = () =>
-  (env("VERCEL_ENV") === "preview" && env("VERCEL_URL") ? `https://${env("VERCEL_URL")}` : env("SITE_URL") || "https://barber-mafia.vercel.app").replace(/\/$/, "");
+  (env("VERCEL_ENV") === "preview" && env("VERCEL_URL") ? `https://${env("VERCEL_URL")}` : env("SITE_URL") || "https://beauty-mafia-saas.vercel.app").replace(/\/$/, "");
 export const webhookUrl = () => `${siteUrl()}/api/whatsapp`;
 export const verifyTokenValue = () => env("WA_VERIFY_TOKEN");
 
@@ -116,7 +116,7 @@ const ctaMsg = (body: string, label: string, url: string) => ({
 
 // ---------- texts ----------
 export function greetingText(template: string, name: string, shop: string) {
-  let body = (template.trim() || DEFAULT_GREETING).replaceAll("{barberia}", shop);
+  let body = (template.trim() || DEFAULT_GREETING).replaceAll("{salon}", shop).replaceAll("{barberia}", shop);
   const first = firstName(cleanName(name));
   body = first ? body.replaceAll("{nombre}", first) : body.replace(/,?\s*\*?\{nombre\}\*?/g, "");
   return body.slice(0, 1024);
@@ -175,7 +175,7 @@ async function onMessage(waId: string, name: string, message: WaMessage) {
 
   if (reply === BTN.book) {
     const url = `${siteUrl()}/${settings.slug}/reservar?tel=${encodeURIComponent(`+${waId}`)}${name ? `&nombre=${encodeURIComponent(name)}` : ""}`;
-    await send(waId, "book_link", ctaMsg("Elige barbero, servicio, día y hora en 1 minuto 👇\nTu reserva quedará vinculada a este WhatsApp.", "Agendar cita", url));
+    await send(waId, "book_link", ctaMsg("Elige profesional, servicio, día y hora en 1 minuto 👇\nTu reserva quedará vinculada a este WhatsApp.", "Agendar cita", url));
     return;
   }
   if (reply === BTN.where) {
@@ -217,7 +217,7 @@ async function confirmBooking(waId: string, code: string) {
   // The button only works from the WhatsApp the booking belongs to.
   if (!row || row.client_phone.replace(/\D/g, "") !== waId) { await log(waId, "skip", "confirm", "reserva no encontrada para este número"); return; }
   if (row.status === "cancelada") {
-    await send(waId, "confirm_cancelled", textMsg("Esta reserva está cancelada. Si quieres agendar otra hora, escríbenos por aquí 💈"));
+    await send(waId, "confirm_cancelled", textMsg("Esta reserva está cancelada. Si quieres agendar otra hora, escríbenos por aquí 💅"));
     return;
   }
   await q("update bm_bookings set wa_confirmed_at = coalesce(wa_confirmed_at, now()) where code = $1", [code]);
@@ -324,7 +324,7 @@ export async function sendStampCodeWa(phone: string, code: string, shopName: str
         { type: "body", parameters: [{ type: "text", text: code }] },
         { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] },
       ] } }
-    : textMsg(`*${code}* es tu código para sumar el sello en ${shopName} 💈\n\nDíctaselo a tu barbero. Vence en 10 minutos. Si no estás en la barbería, ignora este mensaje.`);
+    : textMsg(`*${code}* es tu código para sumar el sello en ${shopName} 💅\n\nDíctaselo a tu profesional. Vence en 10 minutos. Si no estás en el salón, ignora este mensaje.`);
   try {
     const result = await graphSend(to, payload);
     await log(to, "out", "stamp_code", `${template ? "template" : "text"} ${result.replace(/\d{4}(?!\d)/g, "····")}`.slice(0, 300));

@@ -43,7 +43,7 @@ function chileDate(offset) {
 }
 async function barberLogin(email) {
   const c = new Client();
-  c.bearer = (await new Client().post("/api/barber/auth", { email, password: "barbero-123", app: true })).data?.token ?? "";
+  c.bearer = (await new Client().post("/api/barber/auth", { email, password: "profesional-123", app: true })).data?.token ?? "";
   return c;
 }
 async function shop(tag, barbers = 1) {
@@ -55,14 +55,14 @@ async function shop(tag, barbers = 1) {
   const emails = [];
   for (let i = 1; i <= barbers; i++) {
     const bEmail = `cl-barber${i}-${RUN}-${tag.toLowerCase()}@example.com`;
-    const r = await owner.post("/api/admin", { action: "saveBarber", name: `Barbero${i} ${tag}`, schedule: allWeek, email: bEmail, password: "barbero-123", active: true });
+    const r = await owner.post("/api/admin", { action: "saveBarber", name: `Profesional${i} ${tag}`, schedule: allWeek, email: bEmail, password: "profesional-123", active: true });
     if (r.status !== 200) throw new Error(`barber ${tag}${i}: ${JSON.stringify(r.data)}`);
     emails.push(bEmail);
   }
   const admin = (await owner.get("/api/admin")).data;
   const apps = [];
   for (const e of emails) apps.push(await barberLogin(e));
-  return { tag, owner, apps, slug: signup.data.slug, shopId: admin.settings.id, barbers: admin.barbers, service: admin.services[0] };
+  return { tag, owner, apps, slug: signup.data.slug, shopId: admin.settings.id, barbers: admin.barbers, service: [...admin.services].sort((a, b) => a.duration - b.duration)[0] };
 }
 async function book(s, barberIdx, date, time, name, phone) {
   const r = await s.owner.post("/api/admin", { action: "manualBooking", barberId: s.barbers[barberIdx].id, date, time, serviceId: s.service.id, name, phone });
@@ -182,18 +182,18 @@ async function main() {
   check("empty message refused", r.status === 400);
   r = await A.owner.post("/api/admin", { action: "walletNotice", phone: P1, message: "x".repeat(301) });
   check("message over 300 chars refused", r.status === 400);
-  const text = `¡Te extrañamos! Pasa a cortarte 💈 Reserva aquí: ${BASE}/${A.slug}/reservar`;
+  const text = `¡Te extrañamos! Pasa a cortarte 💅 Reserva aquí: ${BASE}/${A.slug}/reservar`;
   r = await A.owner.post("/api/admin", { action: "walletNotice", phone: P1, message: text });
-  check("owner sends the notice → 200", r.status === 200 && r.data.ok && r.data.by === "Dueño", r.data);
+  check("owner sends the notice → 200", r.status === 200 && r.data.ok && r.data.by === "Dueña", r.data);
   let msgs = await messagesOf(objP1);
   check("addMessage on the client's object: TEXT_AND_NOTIFY, body = text, header = shop name", msgs.length === 1 && msgs[0].messageType === "TEXT_AND_NOTIFY" && msgs[0].body === text && msgs[0].header === `CL A ${RUN}` && /^aviso_\d+$/.test(msgs[0].id), msgs);
   r = await A.owner.post("/api/admin", { action: "walletNotice", phone: P1, message: "Otra vez" });
   check("second notice within 24 h → 429 'Ya avisaste hoy'", r.status === 429 && /Ya avisaste hoy/.test(r.data?.error), r.data);
-  r = await A.apps[0].post("/api/barber", { action: "walletNotice", phone: P1, message: "Del barbero" });
+  r = await A.apps[0].post("/api/barber", { action: "walletNotice", phone: P1, message: "De la profesional" });
   check("the cap is per client (the barber gets 429 too)", r.status === 429, r.data);
   check("…and Google got only one message", (await messagesOf(objP1)).length === 1);
   r = await A.apps[0].post("/api/barber", { action: "clientProfile", phone: P1 });
-  check("ficha (barber): last notice + who + noticedToday", r.data?.walletPass === true && r.data.noticedToday === true && r.data.lastNotice?.by === "Dueño" && !Number.isNaN(Date.parse(r.data.lastNotice.at)) && Date.parse(r.data.nextNoticeAt) - Date.parse(r.data.lastNotice.at) === 24 * 3600 * 1000, r.data);
+  check("ficha (barber): last notice + who + noticedToday", r.data?.walletPass === true && r.data.noticedToday === true && r.data.lastNotice?.by === "Dueña" && !Number.isNaN(Date.parse(r.data.lastNotice.at)) && Date.parse(r.data.nextNoticeAt) - Date.parse(r.data.lastNotice.at) === 24 * 3600 * 1000, r.data);
 
   console.log("— a Wallet failure: friendly error, slot released");
   const objP2 = (await state()).objects.find((o) => o.classId?.endsWith(`_shop_${A.shopId}`) && o.accountName === "Pablo")?.id;

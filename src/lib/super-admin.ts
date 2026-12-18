@@ -56,11 +56,11 @@ export const confirmationMatches = (typed: unknown, shop: { slug: string; name: 
  * unless forceMp is set. Every deletion is written to bm_admin_log.
  */
 export async function deleteShop(shopId: number, input: { confirm: unknown; forceMp?: unknown; actor: string }): Promise<{ ok: true; mpCancelled: boolean; log: number } | Fail> {
-  if (!Number.isInteger(shopId) || shopId <= 0) return { ok: false, error: "Barbería no válida." };
+  if (!Number.isInteger(shopId) || shopId <= 0) return { ok: false, error: "Salón no válida." };
   const shop = await shopDeletionPreview(shopId);
-  if (!shop) return { ok: false, error: "Esa barbería ya no existe.", status: 404 };
-  if (shop.protected) return { ok: false, error: "Esta barbería está protegida y no se puede eliminar.", status: 403 };
-  if (!confirmationMatches(input.confirm, shop)) return { ok: false, error: `Para confirmar escribe exactamente el enlace de la barbería: ${shop.slug}` };
+  if (!shop) return { ok: false, error: "Ese salón ya no existe.", status: 404 };
+  if (shop.protected) return { ok: false, error: "Este salón está protegido y no se puede eliminar.", status: 403 };
+  if (!confirmationMatches(input.confirm, shop)) return { ok: false, error: `Para confirmar escribe exactamente el enlace del salón: ${shop.slug}` };
 
   let mpCancelled = false;
   let mpError = "";

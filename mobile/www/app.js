@@ -1,5 +1,5 @@
-// Barber Mafia Barberos — app shell (Capacitor, Android), same design as the BarberPro app.
-// It opens the barber portal (/barbero?app=1) full screen, lets the barber change the platform address,
+// Beauty Mafia Profesionales — app shell (Capacitor, Android), same design as the BarberPro app.
+// It opens the barber portal (/profesional?app=1) full screen, lets the barber change the platform address,
 // and turns new reservations into notifications: every minute while the app is open, and about every
 // 15 minutes in the background through @capacitor/background-runner. With Firebase (google-services.json
 // in the build and FIREBASE_SERVICE_ACCOUNT on the site) each new reservation also arrives as a native
@@ -8,8 +8,8 @@
 (function () {
   "use strict";
   var config = window.BM_CONFIG || {};
-  var DEFAULT_URL = (config.serverUrl || "https://barber-mafia.vercel.app").replace(/\/+$/, "");
-  var RUNNER = config.runnerLabel || "cl.barbermafia.barberos.check";
+  var DEFAULT_URL = (config.serverUrl || "https://beauty-mafia-saas.vercel.app").replace(/\/+$/, "");
+  var RUNNER = config.runnerLabel || "cl.beautymafia.profesionales.check";
   var FOREGROUND_MS = 60 * 1000;
   // Android channel for every booking notice (Firebase push and the app's own checks): high importance
 // (banner at the top) + the "venta" cash-register sound (res/raw/venta.ogg) + vibration. A channel's sound
@@ -42,7 +42,7 @@
     try {
       var parsed = new URL(text);
       if (parsed.protocol !== "https:") return "";
-      return parsed.origin + parsed.pathname.replace(/\/(barbero|app|admin)\/?$/, "").replace(/\/+$/, "");
+      return parsed.origin + parsed.pathname.replace(/\/(profesional|app|admin)\/?$/, "").replace(/\/+$/, "");
     } catch (e) { return ""; }
   }
 
@@ -68,19 +68,19 @@
     return fetch(url + "/api/barber/auth", { method: "GET", cache: "no-store", signal: controller ? controller.signal : undefined })
       .then(function (response) {
         if (response.status === 404) return "missing";
-        return response.json().then(function (data) { return data && data.portal === "barber-mafia-barberos" ? "ok" : "missing"; }, function () { return "missing"; });
+        return response.json().then(function (data) { return data && data.portal === "beauty-mafia-profesionales" ? "ok" : "missing"; }, function () { return "missing"; });
       })
       .catch(function () { return "offline"; })
       .finally(function () { clearTimeout(timeout); });
   }
 
   function openPortal() {
-    showScreen("Barber Mafia", "Conectando con " + state.url.replace(/^https:\/\//, "") + "…", { loading: true });
+    showScreen("Beauty Mafia", "Conectando con " + state.url.replace(/^https:\/\//, "") + "…", { loading: true });
     return checkServer(state.url).then(function (result) {
       if (result === "ok") {
         var frame = $("portal");
         // The barber portal, inside this frame (session as a Bearer token, see panel-kit appMode()).
-        var target = state.url + "/barbero?app=1";
+        var target = state.url + "/profesional?app=1";
         if (frame.getAttribute("src") !== target) frame.setAttribute("src", target);
         showPortal();
         return;
@@ -88,7 +88,7 @@
       if (result === "missing") {
         showScreen(
           "Agenda aún no disponible",
-          "Esta dirección todavía no tiene la agenda de barberos. Revisa la dirección en Ajustes o vuelve a intentarlo más tarde.",
+          "Esta dirección todavía no tiene la agenda de profesionales. Revisa la dirección en Ajustes o vuelve a intentarlo más tarde.",
           {}
         );
         return;
@@ -192,7 +192,7 @@
   }
   function ensureChannel() {
     var made = [];
-    var spec = { id: CHANNEL, name: "Reservas nuevas (sonido de venta)", description: "Aviso arriba con sonido de caja registradora por cada reserva nueva", importance: 5, visibility: 1, vibration: true, sound: "venta.ogg", lights: true, lightColor: "#FF6A13" };
+    var spec = { id: CHANNEL, name: "Reservas nuevas (sonido de venta)", description: "Aviso arriba con sonido de caja registradora por cada reserva nueva", importance: 5, visibility: 1, vibration: true, sound: "venta.ogg", lights: true, lightColor: "#E9A1B8" };
     // Same Android channel for Firebase pushes and the app's own notifications (high importance = banner).
     var api = (P.LocalNotifications && P.LocalNotifications.createChannel) ? P.LocalNotifications : (P.PushNotifications && P.PushNotifications.createChannel ? P.PushNotifications : null);
     if (api) {
@@ -222,7 +222,7 @@
         var data = notification.data || {};
         if (!P.LocalNotifications) { playVenta(); return; }
         var id = Number(data.bookingId || Date.now() % 2000000000) % 2000000000;
-        P.LocalNotifications.schedule({ notifications: [{ id: id, title: notification.title || data.title || "Nueva reserva 💈", body: notification.body || data.body || "", autoCancel: true, channelId: CHANNEL, sound: "venta.ogg" }] }).catch(function () { playVenta(); });
+        P.LocalNotifications.schedule({ notifications: [{ id: id, title: notification.title || data.title || "Nueva reserva 💅", body: notification.body || data.body || "", autoCancel: true, channelId: CHANNEL, sound: "venta.ogg" }] }).catch(function () { playVenta(); });
       });
       Push.addListener("pushNotificationActionPerformed", function () { openPortal(); });
     }
@@ -244,7 +244,7 @@
   }
   /** Asks the site to send a real Firebase notification to this barber's phones. */
   function testPush() {
-    if (!state.token) { pushResult("Primero entra a tu agenda con tu cuenta de barbero."); return; }
+    if (!state.token) { pushResult("Primero entra a tu agenda con tu cuenta de profesional."); return; }
     if (!config.fcm) { pushResult("Esta versión de la app no tiene push (Firebase). Instala la última versión."); return; }
     pushResult("Enviando prueba…");
     registerNativePush()
@@ -310,7 +310,7 @@
   $("test-notify").addEventListener("click", function () {
     var tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
     var day = tomorrow.getFullYear() + "-" + ("0" + (tomorrow.getMonth() + 1)).slice(-2) + "-" + ("0" + tomorrow.getDate()).slice(-2);
-    ensureChannel().then(function () { showNotifications([{ id: 1999999999, customerName: "Juan Pérez", serviceName: "Corte + barba", date: day, time: "16:00" }]); });
+    ensureChannel().then(function () { showNotifications([{ id: 1999999999, customerName: "Camila Rojas", serviceName: "Esmaltado permanente", date: day, time: "16:00" }]); });
   });
   $("save-url").addEventListener("click", function () {
     var url = cleanUrl($("server-url").value);
@@ -324,7 +324,7 @@
       button.textContent = "Probar y guardar";
       if (result !== "ok") {
         error.textContent = result === "missing"
-          ? "Esa dirección no tiene la agenda de barberos. Revisa la dirección."
+          ? "Esa dirección no tiene la agenda de profesionales. Revisa la dirección."
           : "No pudimos conectar con esa dirección. Revisa tu internet y la dirección.";
         error.hidden = false;
         return;
@@ -349,7 +349,7 @@
     });
   }
 
-  if (config.version && $("app-version")) $("app-version").textContent = "Barber Mafia Barberos " + config.version + (config.fcm ? " · push" : "");
+  if (config.version && $("app-version")) $("app-version").textContent = "Beauty Mafia Profesionales " + config.version + (config.fcm ? " · push" : "");
   ensureChannel();
   Promise.all([getPref("serverUrl"), getPref("token"), getPref("latestId"), getPref("push"), getPref("pushToken")]).then(function (values) {
     state.url = cleanUrl(values[0]) || DEFAULT_URL;
@@ -362,5 +362,5 @@
     openPortal();
   });
 
-  if (!isNative) console.info("Barber Mafia Barberos: abierto fuera de la app; los avisos solo funcionan en Android.");
+  if (!isNative) console.info("Beauty Mafia Profesionales: abierto fuera de la app; los avisos solo funcionan en Android.");
 })();

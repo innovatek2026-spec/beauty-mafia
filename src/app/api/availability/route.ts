@@ -12,13 +12,13 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const shop = await publicShop(url.searchParams.get("shop"));
-  if (!shop) return fail("Barbería no encontrada.", 404);
+  if (!shop) return fail("Salón no encontrada.", 404);
   if (isUnpublished(shop)) return fail("Esta página de reservas todavía no está publicada.", 403);
-  if (isSuspended(shop)) return fail("Esta barbería no está recibiendo reservas en línea.", 403);
+  if (isSuspended(shop)) return fail("Este salón no está recibiendo reservas en línea.", 403);
   const date = url.searchParams.get("date");
   if (!isDate(date)) return fail("Fecha no válida.");
   const barber = await getBarber(shop.id, int(url.searchParams.get("barber")));
-  if (!barber || !barber.active) return fail("Ese barbero no está disponible.", 404);
+  if (!barber || !barber.active) return fail("Esa profesional no está disponible.", 404);
   const [service] = await q<{ duration: number }>("select duration from bm_services where id = $1 and shop_id = $2 and active and not deleted", [int(url.searchParams.get("service")), shop.id]);
   if (!service) return fail("Ese servicio no está disponible.", 404);
   return ok(await availability({ barber, duration: Number(service.duration), date, step: shop.slotStep, bookingDays: shop.bookingDays }));

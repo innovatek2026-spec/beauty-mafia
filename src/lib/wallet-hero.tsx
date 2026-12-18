@@ -1,7 +1,7 @@
 // Google Wallet hero image: the wide banner (1032x336) at the bottom of the loyalty pass, drawn as a stamp card.
 // Wallet has no native stamp grid, so each client's object points at a PNG of its own state: N slots (the shop's
-// "cada N"), the earned ones filled with a scissors stamp, the rest outlined, "X de N · tu próximo corte gratis"
-// and the shop name; a full card shows "¡Corte gratis listo!".
+// "cada N"), the earned ones filled with a sparkle stamp, the rest outlined, "X de N · tu próximo servicio gratis"
+// and the shop name; a full card shows "¡Servicio gratis listo!".
 //
 // URL: /api/wallet/hero/<shop>-<filled>-<every>-<rev>-<sig>.png. The state is IN the url (Google only refetches
 // an image when its url changes) and signed with a server key, so nobody can guess or forge one, and every url is
@@ -16,11 +16,11 @@ import sharp from "sharp";
 export const HERO_W = 1032;
 export const HERO_H = 336;
 const DESIGN = "h1";
-const DEFAULT_BG = "#121826"; // the pass background (hexBackgroundColor) of the original look
-export const DEFAULT_ACCENT = "#ff6a13"; // the booking pages' orange (shops without their own colours)
+const DEFAULT_BG = "#2a1a20"; // the pass background (hexBackgroundColor) of the original look
+export const DEFAULT_ACCENT = "#d6ae5c"; // Beauty Mafia gold (shops without their own colours)
 
 const env = (name: string) => (process.env[name] ?? "").trim();
-function key() { return `hero|${env("GOOGLE_WALLET_ID_SALT") || env("SESSION_SECRET") || "barber-mafia-wallet"}`; }
+function key() { return `hero|${env("GOOGLE_WALLET_ID_SALT") || env("SESSION_SECRET") || "beauty-mafia-wallet"}`; }
 
 /** accent/bg only for shops with their own colours, logoId only with a logo (the original look adds nothing to rev). */
 export type HeroShop = { id: number; shopName: string; accent?: string | null; bg?: string | null; logoId?: number | null };
@@ -68,7 +68,7 @@ function assets() {
       let logo: string | null = null;
       try {
         // The app icon (/icon.png, 512x512): a square around the face, as a round badge.
-        const png = await sharp(await readFile(join(process.cwd(), "src", "app", "icon.png"))).extract({ left: 116, top: 14, width: 280, height: 280 }).resize(176, 176).png().toBuffer();
+        const png = await sharp(await readFile(join(process.cwd(), "src", "app", "icon.png"))).resize(176, 176).png().toBuffer();
         logo = `data:image/png;base64,${png.toString("base64")}`;
       } catch {
         logo = null;
@@ -86,13 +86,10 @@ function rgba(hex: string, alpha: number) {
 }
 
 function Scissors({ size, color }: { size: number; color: string }) {
+  // Beauty Mafia: a sparkle (four-point star) instead of the barber scissors. Name kept so callers stay the same.
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="6" cy="6" r="3" />
-      <circle cx="6" cy="18" r="3" />
-      <path d="M20 4 8.12 15.88" />
-      <path d="M14.47 14.48 20 20" />
-      <path d="M8.12 8.12 12 12" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke="none">
+      <path d="M12 2c.6 4.6 2.4 7.4 7.8 10-5.4 2.6-7.2 5.4-7.8 10-.6-4.6-2.4-7.4-7.8-10C9.6 9.4 11.4 6.6 12 2z" />
     </svg>
   );
 }
@@ -111,7 +108,7 @@ function grid(every: number) {
 }
 
 function shortName(name: string) {
-  const clean = name.replace(/\s+/g, " ").trim() || "Tu barbería";
+  const clean = name.replace(/\s+/g, " ").trim() || "Tu salón";
   return clean.length > 30 ? `${clean.slice(0, 29).trimEnd()}…` : clean;
 }
 
@@ -134,7 +131,7 @@ export async function renderHero(shop: HeroShop, state: HeroState, init?: Respon
   }
   const accent = validHex(shop.accent);
   const BG = shop.bg && /^#[0-9a-f]{6}$/i.test(shop.bg) ? shop.bg : DEFAULT_BG;
-  const ink = shop.accent ? onAccent(accent) : "#ffffff";
+  const ink = onAccent(accent);
   const every = Math.max(1, Math.min(99, state.every));
   const filled = Math.max(0, Math.min(every, state.filled));
   const full = filled >= every;
@@ -146,14 +143,14 @@ export async function renderHero(shop: HeroShop, state: HeroState, init?: Respon
   return new ImageResponse(
     (
       <div style={{ width: HERO_W, height: HERO_H, display: "flex", position: "relative", overflow: "hidden", background: BG, fontFamily: "Archivo", color: "#f4f1ec" }}>
-        {/* warm glow + subtle diagonal stripes (barber pole) on the right edge */}
+        {/* warm glow + subtle diagonal stripes  on the right edge */}
         <div style={{ position: "absolute", left: 0, top: 0, width: HERO_W, height: HERO_H, display: "flex", backgroundImage: `radial-gradient(circle at 78% 30%, ${rgba(accent, full ? 0.3 : 0.16)} 0%, ${rgba(accent, 0)} 55%)` }} />
         <div style={{ position: "absolute", left: 0, top: 0, width: HERO_W, height: HERO_H, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(0,0,0,0.18) 100%)" }} />
         <div style={{ position: "absolute", right: 0, top: 0, width: 14, height: HERO_H, display: "flex", backgroundImage: `repeating-linear-gradient(135deg, ${accent} 0px, ${accent} 12px, #f4f1ec 12px, #f4f1ec 24px, #2b4c9a 24px, #2b4c9a 36px, #f4f1ec 36px, #f4f1ec 48px)`, opacity: 0.9 }} />
 
         {/* left: logo + shop name */}
         <div style={{ position: "absolute", left: 44, top: 0, width: 260, height: HERO_H, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-          <div style={{ width: 96, height: 96, borderRadius: 48, display: "flex", alignItems: "center", justifyContent: "center", border: `4px solid ${accent}`, background: shop.bg ? "rgba(255,255,255,0.08)" : "#1b2336", overflow: "hidden" }}>
+          <div style={{ width: 96, height: 96, borderRadius: 48, display: "flex", alignItems: "center", justifyContent: "center", border: `4px solid ${accent}`, background: shop.bg ? "rgba(255,255,255,0.08)" : "#3a2630", overflow: "hidden" }}>
             {logo
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={logo} width={88} height={88} alt="" style={{ width: 88, height: 88, borderRadius: 44 }} />
@@ -184,13 +181,13 @@ export async function renderHero(shop: HeroShop, state: HeroState, init?: Respon
           </div>
           {full ? (
             <div style={{ display: "flex", alignItems: "center", marginTop: 26 }}>
-              <div style={{ display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 44, lineHeight: 1, color: "#ffffff" }}>¡Corte gratis listo!</div>
+              <div style={{ display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 44, lineHeight: 1, color: "#ffffff" }}>¡Servicio gratis listo!</div>
               <div style={{ display: "flex", marginLeft: 18, padding: "8px 16px", borderRadius: 24, background: accent, fontSize: 20, fontWeight: 700, letterSpacing: 1.5, color: ink }}>{`${every} DE ${every}`}</div>
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "baseline", marginTop: 26, whiteSpace: "nowrap" }}>
               <div style={{ display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 44, lineHeight: 1, color: "#ffffff" }}>{`${filled} de ${every}`}</div>
-              <div style={{ display: "flex", marginLeft: 14, fontSize: 28, fontWeight: 400, color: "rgba(244,241,236,0.78)" }}>· tu próximo corte gratis</div>
+              <div style={{ display: "flex", marginLeft: 14, fontSize: 28, fontWeight: 400, color: "rgba(244,241,236,0.78)" }}>· tu próximo servicio gratis</div>
             </div>
           )}
         </div>

@@ -84,8 +84,8 @@ export default function CitaView({ token, initial, failed }: { token: string; in
           <div className="ct-code" role="status" aria-live="polite">
             <span className="ct-code-k">Tu código para sumar el sello</span>
             <strong aria-label={`Código ${cita.stampCode.code.split("").join(" ")}`}>{cita.stampCode.code.split("").map((d, i) => <i key={i}>{d}</i>)}</strong>
-            <span className="ct-code-h">Díctaselo a tu barbero · vence en {Math.floor(codeLeft / 60)}:{String(codeLeft % 60).padStart(2, "0")}</span>
-            <small>Si no estás en la barbería ahora, no lo compartas con nadie.</small>
+            <span className="ct-code-h">Díctaselo a tu profesional · vence en {Math.floor(codeLeft / 60)}:{String(codeLeft % 60).padStart(2, "0")}</span>
+            <small>Si no estás en el salón ahora, no lo compartas con nadie.</small>
           </div>
         )}
         {waiting && (
@@ -106,14 +106,14 @@ export default function CitaView({ token, initial, failed }: { token: string; in
           }}>Pagar abono {money(cita.deposit.amount)}</button>
         )}
         {cita.deposit.amount > 0 && cita.deposit.status === "paid" && <div className="ct-banner ok"><Check size={18} aria-hidden="true" /><span>Abono pagado: <b>{money(cita.deposit.amount)}</b>. El resto lo pagas en el local.</span></div>}
-        {cita.deposit.status === "paid_late" && <div className="ct-banner warn"><Clock3 size={18} aria-hidden="true" /><span>Tu pago llegó después de que se liberó la hora y alguien más la tomó. Escríbele a la barbería para coordinar otra hora o la devolución.</span></div>}
+        {cita.deposit.status === "paid_late" && <div className="ct-banner warn"><Clock3 size={18} aria-hidden="true" /><span>Tu pago llegó después de que se liberó la hora y alguien más la tomó. Escríbele al salón para coordinar otra hora o la devolución.</span></div>}
         {expired && cita.deposit.status === "expired" && <div className="ct-banner warn"><X size={18} aria-hidden="true" /><span>Pasaron 15 minutos sin el abono y la hora se liberó. Puedes reservar de nuevo.</span></div>}
 
         <div className={`ct-card ${cancelled ? "off" : ""}`}>
           <div className="ct-when"><strong>{clock(cita.time)}</strong><span>{longDate(cita.date)}</span></div>
           <dl>
             <div><dt>Servicio</dt><dd>{cita.service} · {money(cita.price)}</dd></div>
-            <div><dt>Barbero</dt><dd>{cita.barber}</dd></div>
+            <div><dt>Profesional</dt><dd>{cita.barber}</dd></div>
             {cita.shop.address && <div><dt>Dónde</dt><dd><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cita.shop.address)}`} target="_blank" rel="noopener noreferrer"><MapPin size={14} aria-hidden="true" /> {cita.shop.address}</a></dd></div>}
             <div><dt>Reserva</dt><dd>Nº {String(cita.id).padStart(4, "0")}</dd></div>
           </dl>
@@ -141,7 +141,7 @@ export default function CitaView({ token, initial, failed }: { token: string; in
 
         <StampCard stamps={cita.stamps} />
         {cita.wallet && !cancelled && <WalletBadge href={`/api/wallet/save?t=${token}`} />}
-        {cita.freeReward && <p className="ct-note">🎁 Este corte fue gratis con tu tarjeta de sellos.</p>}
+        {cita.freeReward && <p className="ct-note">🎁 Este servicio fue gratis con tu tarjeta de sellos.</p>}
 
         {!cancelled && !waiting && cita.code && (
           <div className="ct-img">
@@ -150,7 +150,7 @@ export default function CitaView({ token, initial, failed }: { token: string; in
           </div>
         )}
         <div className="ct-foot">
-          {wa && <a className="mf-help" href={wa} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={18} /> Escribir a la barbería</a>}
+          {wa && <a className="mf-help" href={wa} target="_blank" rel="noopener noreferrer"><WhatsAppIcon size={18} /> Escribir al salón</a>}
           {(cancelled || cita.over) && <Link className="mf-help" href={`/${cita.shop.slug}/reservar`}>Reservar otra hora</Link>}
         </div>
       </section>

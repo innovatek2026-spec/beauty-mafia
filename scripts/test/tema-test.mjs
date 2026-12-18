@@ -1,4 +1,4 @@
-// Colores y logo por barbería, against a running LOCAL app (scripts/test/run-local.sh).
+// Colores y logo por salón, against a running LOCAL app (scripts/test/run-local.sh).
 // Pure contrast rules (transpiled from src/lib/theme.ts), palettes, saving a theme through /api/admin (palette,
 // own colours, refused low-contrast combinations, reset), CSS variables on the public pages only for shops that
 // chose colours, logo upload (type/size/content checks, square 512 WEBP, metadata stripped, old image removed,
@@ -60,11 +60,11 @@ async function shop(tag) {
   if (signup.status !== 200) throw new Error(`signup ${tag}: ${JSON.stringify(signup.data)}`);
   await owner.post("/api/admin", { action: "verifyEmail", code: mailCode(email, "verificar") });
   const bEmail = `tm-barber-${RUN}-${tag.toLowerCase()}@example.com`;
-  await owner.post("/api/admin", { action: "saveBarber", name: `Barbero ${tag}`, schedule: allWeek, email: bEmail, password: "barbero-123", active: true });
+  await owner.post("/api/admin", { action: "saveBarber", name: `Profesional ${tag}`, schedule: allWeek, email: bEmail, password: "profesional-123", active: true });
   const admin = (await owner.get("/api/admin")).data;
   const app = new Client();
-  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "barbero-123", app: true })).data?.token ?? "";
-  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, barber: admin.barbers[0], service: admin.services[0] };
+  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "profesional-123", app: true })).data?.token ?? "";
+  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, barber: admin.barbers[0], service: [...admin.services].sort((a, b) => a.duration - b.duration)[0] };
 }
 const page = async (path) => String((await new Client().get(path)).data);
 const varsIn = (html) => /--mf-accent:#[0-9a-f]{6}/.test(html);
@@ -74,47 +74,47 @@ async function fetchBuf(path) { const res = await fetch(BASE + path); return { s
 async function main() {
   await db.connect();
   console.log("— contrast rules (src/lib/theme.ts)");
-  check("WCAG contrast white/black = 21, orange/white ≈ 2.87", Math.round(T.contrast("#ffffff", "#000000")) === 21 && Math.abs(T.contrast("#ff6a13", "#ffffff") - 2.87) < 0.02);
+  check("WCAG contrast white/black = 21, gold/white ≈ 3.84", Math.round(T.contrast("#ffffff", "#000000")) === 21 && Math.abs(T.contrast("#a87a24", "#ffffff") - 3.84) < 0.05);
   check("normHex: #ABC → #aabbcc, junk → null", T.normHex("#ABC") === "#aabbcc" && T.normHex("12ab3F") === "#12ab3f" && T.normHex("red") === null && T.normHex("#12345") === null && T.normHex(3) === null);
-  check("≥ 10 palettes, unique ids, first = Naranja Mafia (original)", T.PALETTES.length >= 10 && new Set(T.PALETTES.map((p) => p.id)).size === T.PALETTES.length && T.PALETTES[0].accent === "#ff6a13" && T.PALETTES[0].bg === "#121826");
+  check("≥ 10 palettes, unique ids, first = Rosa y oro (original)", T.PALETTES.length >= 10 && new Set(T.PALETTES.map((p) => p.id)).size === T.PALETTES.length && T.PALETTES[0].accent === "#a87a24" && T.PALETTES[0].bg === "#fbeef0" && T.PALETTES[0].name === "Rosa y oro");
   for (const p of T.PALETTES) {
     const c = T.checkTheme(p.accent, p.bg);
     const th = T.resolveTheme({ preset: p.id });
-    // The original orange keeps its white button text exactly as today (≈ 2.9:1, big bold italic type); every
-    // other palette gets black or white text with ≥ 4.5:1.
-    const buttons = p.id === "mafia" ? th.isDefault && th.onAccent === "#ffffff" : T.contrast(th.onAccent, th.accent) >= 4.5;
-    check(`palette ${p.name}: text ${c.textRatio}:1, accent ${c.accentRatio}:1 (both ≥ 4.5), button text ${p.id === "mafia" ? "white (original)" : "≥ 4.5"}`, c.ok && !c.warning && c.textRatio >= 4.5 && c.accentRatio >= 4.5 && buttons, c);
+    // Light design: dark text on a light background. The original gold is a big-type accent (≥ 3:1, with the
+    // warning); every other palette ≥ 4.5:1. Button text (big, bold) ≥ 3:1.
+    const accentOk = p.id === "mafia" ? c.accentRatio >= 3 && th.isDefault && th.onAccent === "#ffffff" : c.accentRatio >= 4.5 && !c.warning && T.contrast(th.onAccent, th.accent) >= 3;
+    check(`palette ${p.name}: text ${c.textRatio}:1 ≥ 4.5, accent ${c.accentRatio}:1, button text readable`, c.ok && c.textRatio >= 4.5 && accentOk, c);
   }
-  check("light background refused (white)", !T.checkTheme("#ff6a13", "#ffffff").ok && /fondo/i.test(T.checkTheme("#ff6a13", "#ffffff").error));
-  check("light-grey background refused", !T.checkTheme("#000000", "#bbbbbb").ok);
-  check("accent ≈ background refused", !T.checkTheme("#1a1f2c", "#121826").ok && /principal/i.test(T.checkTheme("#1a1f2c", "#121826").error));
-  const mid = T.checkTheme("#d03030", "#121826");
+  check("dark background refused (black)", !T.checkTheme("#e9a1b8", "#000000").ok && /fondo/i.test(T.checkTheme("#e9a1b8", "#000000").error));
+  check("mid-grey background refused", !T.checkTheme("#000000", "#555555").ok);
+  check("accent ≈ background refused", !T.checkTheme("#f6e3e7", "#fbeef0").ok && /principal/i.test(T.checkTheme("#f6e3e7", "#fbeef0").error));
+  const mid = T.checkTheme("#b0607c", "#fbeef0");
   check("accent between 3 and 4.5 → allowed with a warning", mid.ok && mid.warning !== "" && mid.accentRatio >= 3 && mid.accentRatio < 4.5, mid);
-  for (const [a, b] of [["#ff6a13", "#ffffff"], ["#3355ff", "#5577cc"], ["#222222", "#121826"], ["#777700", "#333300"]]) {
+  for (const [a, b] of [["#e9a1b8", "#000000"], ["#ffccdd", "#ffeef4"], ["#f0e0e0", "#fbeef0"], ["#777700", "#333300"]]) {
     const nb = T.checkTheme(a, b).textRatio < 4.5 ? T.fixBackground(b) : b;
     const na = T.fixAccent(a, nb);
     const after = T.checkTheme(na, nb);
     check(`"Arreglar contraste" ${a}/${b} → ${na}/${nb} passes with no warning`, after.ok && !after.warning, after);
   }
-  check("onColor: white on dark red, black on gold/white", T.onColor("#b00020") === "#ffffff" && T.onColor("#d4af37") === "#000000" && T.onColor("#ffffff") === "#000000");
+  check("onColor: white on dark rose/gold, ink on light colours", T.onColor("#c2386f") === "#ffffff" && T.onColor("#a87a24") === "#ffffff" && T.onColor("#ffffff") === "#2a1a20" && T.onColor("#f2d0da") === "#2a1a20");
   check("no theme → original look, no CSS variables", T.resolveTheme(null).isDefault && Object.keys(T.mfVars(T.resolveTheme(null))).length === 0 && Object.keys(T.mfVars(T.resolveTheme({ preset: "mafia" }))).length === 0);
-  check("default colours given explicitly → original look", T.resolveTheme({ accent: "#FF6A13", bg: "#121826" }).isDefault);
+  check("default colours given explicitly → original look", T.resolveTheme({ accent: "#A87A24", bg: "#fbeef0" }).isDefault);
   check("tampered DB values (unreadable) → original look", T.resolveTheme({ accent: "#ffffff", bg: "#fafafa" }).isDefault && T.resolveTheme({ accent: "javascript:x", bg: "#000" }).isDefault);
-  const gold = T.resolveTheme({ preset: "oro" });
+  const gold = T.resolveTheme({ preset: "champagne" });
   const gv = T.mfVars(gold);
-  check("palette → vars accent/dark/on-accent/glow", gv["--mf-accent"] === "#d4af37" && gv["--mf-dark"] === "#0c0b09" && gv["--mf-on-accent"] === "#000000" && /^#[0-9a-f]{6}$/.test(gv["--mf-glow"]) && /^#[0-9a-f]{6}$/.test(gv["--mf-glow-hi"]), gv);
-  check("glow keeps white text at least as readable as on the original orange", T.PALETTES.every((p) => T.contrast("#ffffff", T.resolveTheme({ preset: p.id }).glow) >= T.contrast("#ffffff", "#ff6a13") - 0.01));
-  check("panel vars: accent + its text colour; none for the original", T.panelVars(gold)["--a"] === "#d4af37" && T.panelVars(gold)["--a-on"] === "#000000" && Object.keys(T.panelVars(T.resolveTheme(null))).length === 0);
-  check("themeToSave: null/original → all null", JSON.stringify(T.themeToSave(null)) === JSON.stringify({ preset: null, accent: null, bg: null }) && T.themeToSave({ accent: "#ff6a13", bg: "#121826" }).accent === null);
-  check("themeToSave: palette id alone takes its colours", T.themeToSave({ preset: "verde" }).accent === "#22c55e" && T.themeToSave({ preset: "verde" }).preset === "verde");
-  check("themeToSave: own colours equal to a palette → that palette id", T.themeToSave({ accent: "#D4AF37", bg: "#0c0b09" }).preset === "oro");
-  check("themeToSave: unknown palette / bad hex / light bg → error", "error" in T.themeToSave({ preset: "neon-x" }) && "error" in T.themeToSave({ accent: "rojo", bg: "#000000" }) && "error" in T.themeToSave({ accent: "#ff0000", bg: "#f5f5f5" }) && "error" in T.themeToSave({ accent: "#ff0000" }));
-  check("initials: 'Barber Mafia' → BM, 'Barbería Don Pepe' → DP", T.initials("Barber Mafia") === "BM" && T.initials("Barbería Don Pepe") === "DP" && T.initials("") === "B");
+  check("palette → vars accent/dark/on-accent/glow", gv["--mf-accent"] === "#8c6219" && gv["--mf-dark"] === "#fbf5ea" && gv["--mf-on-accent"] === "#ffffff" && /^#[0-9a-f]{6}$/.test(gv["--mf-glow"]) && /^#[0-9a-f]{6}$/.test(gv["--mf-glow-hi"]), gv);
+  check("glows are light tints (dark text stays readable over them)", T.PALETTES.filter((p) => p.id !== "mafia").every((p) => T.contrast("#2a1a20", T.resolveTheme({ preset: p.id }).glowHi) >= 7));
+  check("panel vars: accent + its text colour; none for the original", T.panelVars(gold)["--a"] === "#8c6219" && T.panelVars(gold)["--a-on"] === "#ffffff" && Object.keys(T.panelVars(T.resolveTheme(null))).length === 0);
+  check("themeToSave: null/original → all null", JSON.stringify(T.themeToSave(null)) === JSON.stringify({ preset: null, accent: null, bg: null }) && T.themeToSave({ accent: "#a87a24", bg: "#fbeef0" }).accent === null);
+  check("themeToSave: palette id alone takes its colours", T.themeToSave({ preset: "menta" }).accent === "#1d7259" && T.themeToSave({ preset: "menta" }).preset === "menta");
+  check("themeToSave: own colours equal to a palette → that palette id", T.themeToSave({ accent: "#8C6219", bg: "#fbf5ea" }).preset === "champagne");
+  check("themeToSave: unknown palette / bad hex / dark bg → error", "error" in T.themeToSave({ preset: "neon-x" }) && "error" in T.themeToSave({ accent: "rojo", bg: "#ffffff" }) && "error" in T.themeToSave({ accent: "#ff0000", bg: "#101010" }));
+  check("initials: 'Beauty Mafia' → BM, 'Nails by Pepa' → NP", T.initials("Beauty Mafia") === "BM" && T.initials("Nails by Pepa") === "NP" && T.initials("") === "B");
 
   console.log("— schema v9");
   const health = (await new Client().get("/api/health")).data;
   check("/api/health schemaVersion ≥ 9", Number(health?.schemaVersion) >= 9, health);
-  const cols = (await sql("select column_name from information_schema.columns where table_schema = 'bm_saas' and table_name = 'bm_shops' and column_name in ('theme_preset','theme_accent','theme_bg','logo_id')")).map((r) => r.column_name).sort();
+  const cols = (await sql("select column_name from information_schema.columns where table_schema = 'bty_saas' and table_name = 'bm_shops' and column_name in ('theme_preset','theme_accent','theme_bg','logo_id')")).map((r) => r.column_name).sort();
   check("bm_shops has theme_preset/theme_accent/theme_bg/logo_id", cols.join(",") === "logo_id,theme_accent,theme_bg,theme_preset", cols);
 
   const A = await shop("A");
@@ -124,7 +124,7 @@ async function main() {
   let homeA = await page(`/${A.slug}`);
   check("new shop: no colour variables on its page (original orange)", !varsIn(homeA) && homeA.includes("shop-badge is-initials"), homeA.slice(0, 200));
   check("new shop: initials badge next to the name", homeA.includes(">TA<") || homeA.includes(`>${T.initials(`Tema A ${RUN}`)}<`));
-  check("original shop 1 (barber-mafia) page has no variables either", !varsIn(await page("/barber-mafia")));
+  check("original shop 1 (beauty-mafia-demo) page has no variables either", !varsIn(await page("/beauty-mafia-demo")));
   let adminA = (await A.owner.get("/api/admin")).data;
   check("panel GET: settings carry null theme + logo, look with empty vars", adminA.settings.themePreset === null && adminA.settings.themeAccent === null && adminA.settings.logoId === null && adminA.look && Object.keys(adminA.look.vars).length === 0 && adminA.look.logo === "", adminA.look);
 
@@ -133,45 +133,45 @@ async function main() {
   check("not signed in → 401", r.status === 401);
   r = await A.app.post("/api/admin", { action: "saveTheme", preset: "oro" });
   check("barber token cannot change the shop's colours", r.status === 401);
-  r = await A.owner.post("/api/admin", { action: "saveTheme", preset: "oro" });
-  check("palette Oro y negro saved", r.status === 200 && r.data.theme?.preset === "oro", r.data);
+  r = await A.owner.post("/api/admin", { action: "saveTheme", preset: "champagne" });
+  check("palette Champagne saved", r.status === 200 && r.data.theme?.preset === "champagne", r.data);
   homeA = await page(`/${A.slug}`);
-  check("home page carries the gold variables", homeA.includes("--mf-accent:#d4af37") && homeA.includes("--mf-dark:#0c0b09") && homeA.includes("--mf-on-accent:#000000"), homeA.slice(0, 300));
-  check("home page: browser bar colour = shop background", /<meta name="theme-color" content="#0c0b09"/.test(homeA));
+  check("home page carries the gold variables", homeA.includes("--mf-accent:#8c6219") && homeA.includes("--mf-dark:#fbf5ea") && homeA.includes("--mf-on-accent:#ffffff"), homeA.slice(0, 300));
+  check("home page: browser bar colour = shop background", /<meta name="theme-color" content="#fbf5ea"/.test(homeA));
   const reservarA = await page(`/${A.slug}/reservar`);
-  check("booking page (/reservar) carries the variables too", reservarA.includes("--mf-accent:#d4af37"));
+  check("booking page (/reservar) carries the variables too", reservarA.includes("--mf-accent:#8c6219"));
   check("shop B is untouched", !varsIn(await page(`/${B.slug}`)) && !varsIn(await page(`/${B.slug}/reservar`)));
   adminA = (await A.owner.get("/api/admin")).data;
-  check("owner panel look: panel accent = gold, black text", adminA.look.panelVars["--a"] === "#d4af37" && adminA.look.panelVars["--a-on"] === "#000000", adminA.look);
+  check("owner panel look: panel accent = gold, black text", adminA.look.panelVars["--a"] === "#8c6219" && adminA.look.panelVars["--a-on"] === "#ffffff", adminA.look);
   const barberA = (await A.app.get("/api/barber")).data;
-  check("barber app gets the shop look too", barberA.look?.panelVars?.["--a"] === "#d4af37" && barberA.look?.initials, barberA.look);
+  check("barber app gets the shop look too", barberA.look?.panelVars?.["--a"] === "#8c6219" && barberA.look?.initials, barberA.look);
   const barberB = (await B.app.get("/api/barber")).data;
   check("shop B's barber app keeps the original", barberB.look && Object.keys(barberB.look.panelVars).length === 0);
 
-  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "#ff3b3b", bg: "#f4f4f4" });
-  check("own colours with a light background → refused with a message", r.status === 400 && /fondo/i.test(r.data?.error || ""), r.data);
-  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "#16181f", bg: "#121826" });
+  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "#ff3b3b", bg: "#141414" });
+  check("own colours with a dark background → refused with a message", r.status === 400 && /fondo/i.test(r.data?.error || ""), r.data);
+  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "#f6e3e7", bg: "#fbeef0" });
   check("accent that disappears on the background → refused", r.status === 400 && /principal/i.test(r.data?.error || ""), r.data);
-  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "<script>", bg: "#000000" });
+  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "<script>", bg: "#ffffff" });
   check("non-hex colour → refused", r.status === 400);
   r = await A.owner.post("/api/admin", { action: "saveTheme", preset: "../x" });
   check("unknown palette → refused", r.status === 400);
-  check("refused saves kept the gold theme", (await page(`/${A.slug}`)).includes("--mf-accent:#d4af37"));
-  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "#3D8BFF", bg: "#0A1020" });
-  check("own colours (blue on navy) saved, normalised, no palette id", r.status === 200 && r.data.theme?.accent === "#3d8bff" && r.data.theme?.bg === "#0a1020" && r.data.theme?.preset === null, r.data);
-  const row = (await sql("select theme_preset, theme_accent, theme_bg from bm_saas.bm_shops where id = $1", [A.shopId]))[0];
-  check("stored in bm_shops", row.theme_accent === "#3d8bff" && row.theme_bg === "#0a1020" && row.theme_preset === null, row);
+  check("refused saves kept the gold theme", (await page(`/${A.slug}`)).includes("--mf-accent:#8c6219"));
+  r = await A.owner.post("/api/admin", { action: "saveTheme", accent: "#1F4FA0", bg: "#F0F5FF" });
+  check("own colours (blue on ice) saved, normalised, no palette id", r.status === 200 && r.data.theme?.accent === "#1f4fa0" && r.data.theme?.bg === "#f0f5ff" && r.data.theme?.preset === null, r.data);
+  const row = (await sql("select theme_preset, theme_accent, theme_bg from bty_saas.bm_shops where id = $1", [A.shopId]))[0];
+  check("stored in bm_shops", row.theme_accent === "#1f4fa0" && row.theme_bg === "#f0f5ff" && row.theme_preset === null, row);
   check("/cita page of a booking also gets the colours", await (async () => {
     const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
     const w = await A.app.post("/api/barber", { action: "manualBooking", barberId: A.barber.id, date: day, time: "12:00", serviceId: A.service.id, name: "(Demo) Tema Cita", phone: "+56971230001" });
     const tok = (await A.app.get("/api/barber")).data.bookings.find((b) => b.id === w.data?.id)?.rsvpToken;
-    return tok ? (await page(`/cita/${tok}`)).includes("--mf-accent:#3d8bff") : false;
+    return tok ? (await page(`/cita/${tok}`)).includes("--mf-accent:#1f4fa0") : false;
   })());
   r = await A.owner.post("/api/admin", { action: "saveTheme", reset: true });
-  check("Volver al original → nulls, page without variables", r.status === 200 && !varsIn(await page(`/${A.slug}`)) && (await sql("select theme_accent from bm_saas.bm_shops where id = $1", [A.shopId]))[0].theme_accent === null);
-  await sql("update bm_saas.bm_shops set theme_accent = '#ffffff', theme_bg = '#ffffff' where id = $1", [A.shopId]);
+  check("Volver al original → nulls, page without variables", r.status === 200 && !varsIn(await page(`/${A.slug}`)) && (await sql("select theme_accent from bty_saas.bm_shops where id = $1", [A.shopId]))[0].theme_accent === null);
+  await sql("update bty_saas.bm_shops set theme_accent = '#ffffff', theme_bg = '#ffffff' where id = $1", [A.shopId]);
   check("unreadable colours written straight into the DB → page falls back to the original", !varsIn(await page(`/${A.slug}`)));
-  await sql("update bm_saas.bm_shops set theme_accent = null, theme_bg = null where id = $1", [A.shopId]);
+  await sql("update bty_saas.bm_shops set theme_accent = null, theme_bg = null where id = $1", [A.shopId]);
 
   console.log("— logo");
   const wide = await sharp({ create: { width: 900, height: 500, channels: 4, background: { r: 200, g: 30, b: 30, alpha: 1 } } }).composite([{ input: Buffer.from('<svg width="900" height="500"><circle cx="450" cy="250" r="200" fill="#fff"/></svg>'), top: 0, left: 0 }]).png().toBuffer();
@@ -206,8 +206,8 @@ async function main() {
   img = await fetchBuf(`/api/img/${second}`);
   m = await meta(img.buf);
   check("wide logo → 512×512, under 120 KB", m.width === 512 && m.height === 512 && img.buf.length < 120_000, { w: m.width, h: m.height, bytes: img.buf.length });
-  check("previous logo image deleted", (await sql("select 1 from bm_saas.bm_images where id = $1", [first])).length === 0);
-  check("new logo belongs to shop A", (await sql("select shop_id from bm_saas.bm_images where id = $1", [second]))[0]?.shop_id === A.shopId);
+  check("previous logo image deleted", (await sql("select 1 from bty_saas.bm_images where id = $1", [first])).length === 0);
+  check("new logo belongs to shop A", (await sql("select shop_id from bty_saas.bm_images where id = $1", [second]))[0]?.shop_id === A.shopId);
   const pngVer = await fetchBuf(`/api/img/${second}?png=1`);
   check("PNG version for Google Wallet (?png=1)", pngVer.status === 200 && pngVer.type === "image/png" && (await meta(pngVer.buf)).format === "png");
   homeA = await page(`/${A.slug}`);
@@ -216,16 +216,16 @@ async function main() {
   check("panels: look.logo", (await A.owner.get("/api/admin")).data.look.logo === `/api/img/${second}` && (await A.app.get("/api/barber")).data.look.logo === `/api/img/${second}`);
   check("shop B still shows initials (no logo)", !(await page(`/${B.slug}`)).includes(`/api/img/${second}`) && (await B.owner.get("/api/admin")).data.look.logo === "");
   r = await B.owner.upload("/api/admin/logo", exifJpeg, "image/jpeg");
-  check("shop B uploads its own logo without touching A's", r.status === 200 && (await sql("select logo_id from bm_saas.bm_shops where id = $1", [A.shopId]))[0].logo_id == second);
+  check("shop B uploads its own logo without touching A's", r.status === 200 && (await sql("select logo_id from bty_saas.bm_shops where id = $1", [A.shopId]))[0].logo_id == second);
   const bLogo = r.data.logoId;
   r = await B.owner.del("/api/admin/logo");
-  check("shop B removes its logo → back to initials, image deleted, A keeps its own", r.status === 200 && (await B.owner.get("/api/admin")).data.look.logo === "" && (await sql("select 1 from bm_saas.bm_images where id = $1", [bLogo])).length === 0 && (await A.owner.get("/api/admin")).data.look.logo === `/api/img/${second}`);
+  check("shop B removes its logo → back to initials, image deleted, A keeps its own", r.status === 200 && (await B.owner.get("/api/admin")).data.look.logo === "" && (await sql("select 1 from bty_saas.bm_images where id = $1", [bLogo])).length === 0 && (await A.owner.get("/api/admin")).data.look.logo === `/api/img/${second}`);
   check("DELETE not signed in → 401", (await new Client().del("/api/admin/logo")).status === 401);
 
   if (MOCK) {
     console.log("— Google Wallet follows the colours and logo");
     await A.owner.post("/api/admin", { action: "saveStamps", every: 4 });
-    await A.owner.post("/api/admin", { action: "saveTheme", preset: "verde" });
+    await A.owner.post("/api/admin", { action: "saveTheme", preset: "menta" });
     const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
     const w = await A.app.post("/api/barber", { action: "manualBooking", barberId: A.barber.id, date: day, time: "15:00", serviceId: A.service.id, name: "(Demo) Tema Wallet", phone: "+56971230002" });
     const tok = (await A.app.get("/api/barber")).data.bookings.find((b) => b.id === w.data?.id)?.rsvpToken;
@@ -233,14 +233,14 @@ async function main() {
     check("save link works with a themed shop", save.status === 303 && save.location.startsWith("https://pay.google.com/"), save.status);
     const st = await (await fetch(`${MOCK}/__state`)).json();
     const cls = st.classes.find((c) => c.id.endsWith(`.bm_shop_${A.shopId}`));
-    check("class: background = shop background, logo = shop logo (PNG)", cls?.hexBackgroundColor === "#08150f" && cls?.programLogo?.sourceUri?.uri === `${BASE}/api/img/${second}?png=1`, { bg: cls?.hexBackgroundColor, logo: cls?.programLogo?.sourceUri?.uri });
+    check("class: background = shop background, logo = shop logo (PNG)", cls?.hexBackgroundColor === "#eefaf5" && cls?.programLogo?.sourceUri?.uri === `${BASE}/api/img/${second}?png=1`, { bg: cls?.hexBackgroundColor, logo: cls?.programLogo?.sourceUri?.uri });
     const obj = st.objects.filter((o) => o.classId === cls?.id).pop();
     const heroUri = obj?.heroImage?.sourceUri?.uri || "";
     const hero = heroUri ? await fetch(heroUri) : null;
     const heroBuf = hero ? Buffer.from(await hero.arrayBuffer()) : Buffer.alloc(0);
     check("banner renders with the shop's colours + logo (PNG 1032×336)", hero?.status === 200 && heroBuf.subarray(1, 4).toString() === "PNG" && heroBuf.readUInt32BE(16) === 1032, heroUri);
     const sample = heroBuf.length ? await sharp(heroBuf).extract({ left: 5, top: 5, width: 1, height: 1 }).raw().toBuffer() : Buffer.alloc(3);
-    check("banner background is the shop's dark green, not the original navy", Math.abs(sample[0] - 0x08) < 14 && Math.abs(sample[1] - 0x15) < 14 && Math.abs(sample[2] - 0x0f) < 14, [...sample]);
+    check("banner background is the shop's mint, not the original plum", Math.abs(sample[0] - 0xee) < 14 && Math.abs(sample[1] - 0xfa) < 14 && Math.abs(sample[2] - 0xf5) < 14, [...sample]);
     const clsB = st.classes.find((c) => c.id.endsWith(`.bm_shop_${B.shopId}`));
     check("shop B's class (if any) keeps the app icon", !clsB || clsB.programLogo?.sourceUri?.uri === `${BASE}/icon.png`);
     await A.owner.post("/api/admin", { action: "saveTheme", reset: true });

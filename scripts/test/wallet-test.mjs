@@ -49,11 +49,11 @@ async function shop(tag) {
   if (signup.status !== 200) throw new Error(`signup ${tag}: ${JSON.stringify(signup.data)}`);
   await owner.post("/api/admin", { action: "verifyEmail", code: mailCode(email, "verificar") });
   const bEmail = `gw-barber-${RUN}-${tag.toLowerCase()}@example.com`;
-  await owner.post("/api/admin", { action: "saveBarber", name: `Barbero ${tag}`, schedule: allWeek, email: bEmail, password: "barbero-123", active: true });
+  await owner.post("/api/admin", { action: "saveBarber", name: `Profesional ${tag}`, schedule: allWeek, email: bEmail, password: "profesional-123", active: true });
   const admin = (await owner.get("/api/admin")).data;
   const app = new Client();
-  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "barbero-123", app: true })).data?.token ?? "";
-  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, settings: admin.settings, barber: admin.barbers[0], service: admin.services[0] };
+  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "profesional-123", app: true })).data?.token ?? "";
+  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, settings: admin.settings, barber: admin.barbers[0], service: [...admin.services].sort((a, b) => a.duration - b.duration)[0] };
 }
 async function walkIn(s, date, time, name, phone) {
   const r = await s.app.post("/api/barber", { action: "manualBooking", barberId: s.barber.id, date, time, serviceId: s.service.id, name, phone });
@@ -136,7 +136,7 @@ async function main() {
   const classA = st.classes.find((c) => c.id === `${ISSUER}.bm_shop_${A.shopId}`);
   check("class created: shop name, logo, theme color, under review, CL", classA && classA.programName.includes(`GW A ${RUN}`) && classA.issuerName === `GW A ${RUN}` && classA.programLogo?.sourceUri?.uri === `${BASE}/icon.png` && /^#[0-9a-f]{6}$/i.test(classA.hexBackgroundColor) && classA.reviewStatus === "UNDER_REVIEW" && !classA.merchantLocations, classA);
   let objA = st.objects.find((o) => o.id === objectId);
-  check("object: class, stamps 0, 'te faltan 3', text '0 de 3', QR = rebook link", objA && objA.classId === classA.id && objA.loyaltyPoints.balance.int === 0 && objA.secondaryLoyaltyPoints.balance.string === "3 cortes" && objA.textModulesData[0].body === "0 de 3 para tu corte gratis" && objA.barcode.type === "QR_CODE" && objA.barcode.value === `${BASE}/${A.slug}/reservar` && objA.linksModuleData.uris[0].uri === `${BASE}/${A.slug}/reservar` && objA.state === "ACTIVE", objA);
+  check("object: class, stamps 0, 'te faltan 3', text '0 de 3', QR = rebook link", objA && objA.classId === classA.id && objA.loyaltyPoints.balance.int === 0 && objA.secondaryLoyaltyPoints.balance.string === "3 servicios" && objA.textModulesData[0].body === "0 de 3 para tu servicio gratis" && objA.barcode.type === "QR_CODE" && objA.barcode.value === `${BASE}/${A.slug}/reservar` && objA.linksModuleData.uris[0].uri === `${BASE}/${A.slug}/reservar` && objA.state === "ACTIVE", objA);
   check("object holds no phone number", !JSON.stringify(objA).includes("71110001"));
   let hero = heroOf(objA);
   check("object heroImage: signed banner url on this site, 0 de 3, this shop", hero && hero.uri.startsWith(`${BASE}/api/wallet/hero/`) && hero.shop === A.shopId && hero.filled === 0 && hero.every === 3 && hero.text.includes("0 de 3") && hero.text.includes(`GW A ${RUN}`), objA?.heroImage);
@@ -152,15 +152,15 @@ async function main() {
   console.log("— Realizada / redeem update the pass");
   await A.app.post("/api/barber", { action: "completeBooking", id: a0, method: "efectivo", stampCode: await stampCode(A, a0) });
   objA = await waitFor((s) => { const o = s.objects.find((x) => x.id === objectId); return o?.loyaltyPoints.balance.int === 1 ? o : null; });
-  check("Realizada → PATCH stamps 1, '1 de 3'", objA && objA.textModulesData[0].body === "1 de 3 para tu corte gratis", objA?.loyaltyPoints);
+  check("Realizada → PATCH stamps 1, '1 de 3'", objA && objA.textModulesData[0].body === "1 de 3 para tu servicio gratis", objA?.loyaltyPoints);
   const a1 = await walkIn(A, chileDate(-11), "11:00", "(Demo) Wallet Uno", phone);
   const a2 = await walkIn(A, chileDate(-10), "11:00", "(Demo) Wallet Uno", phone);
   await A.owner.post("/api/admin", { action: "completeBooking", id: a1, method: "tarjeta", stampCode: await stampCode(A, a1, A.owner) });
   await A.app.post("/api/barber", { action: "completeBooking", id: a2, method: "efectivo", stampCode: await stampCode(A, a2) });
   objA = await waitFor((s) => { const o = s.objects.find((x) => x.id === objectId); return o?.loyaltyPoints.balance.int === 3 && o.messages?.length ? o : null; });
-  check("card full → stamps 3, 'Corte gratis ¡Listo!'", objA && objA.secondaryLoyaltyPoints.balance.string === "¡Listo!" && objA.textModulesData[0].body.includes("gratis"), objA?.secondaryLoyaltyPoints);
+  check("card full → stamps 3, 'Servicio gratis ¡Listo!'", objA && objA.secondaryLoyaltyPoints.balance.string === "¡Listo!" && objA.textModulesData[0].body.includes("gratis"), objA?.secondaryLoyaltyPoints);
   hero = heroOf(objA);
-  check("card full → banner 3 de 3 '¡Corte gratis listo!'", hero?.filled === 3 && hero.every === 3 && hero.text.startsWith("¡Corte gratis listo!"), objA?.heroImage);
+  check("card full → banner 3 de 3 '¡Servicio gratis listo!'", hero?.filled === 3 && hero.every === 3 && hero.text.startsWith("¡Servicio gratis listo!"), objA?.heroImage);
   check("card full → one TEXT_AND_NOTIFY message", objA?.messages?.length === 1 && objA.messages[0].messageType === "TEXT_AND_NOTIFY" && objA.messages[0].body.includes(`GW A ${RUN}`), objA?.messages);
   await A.app.post("/api/barber", { action: "completeBooking", id: a2, method: "transferencia" }); // re-record: same card, no new notice
   await sleep(1200);
@@ -169,7 +169,7 @@ async function main() {
   const a3 = await walkIn(A, chileDate(-5), "11:00", "(Demo) Wallet Uno", phone);
   await A.app.post("/api/barber", { action: "completeBooking", id: a3, method: "efectivo", freeReward: true, stampCode: await stampCode(A, a3) });
   objA = await waitFor((s) => { const o = s.objects.find((x) => x.id === objectId); return o?.loyaltyPoints.balance.int === 0 ? o : null; });
-  check("free cut redeemed → card back to 0 de 3", objA && objA.textModulesData[0].body === "0 de 3 para tu corte gratis", objA?.loyaltyPoints);
+  check("free cut redeemed → card back to 0 de 3", objA && objA.textModulesData[0].body === "0 de 3 para tu servicio gratis", objA?.loyaltyPoints);
   await A.app.post("/api/barber", { action: "setBookingStatus", id: a3, status: "confirmada" });
   objA = await waitFor((s) => { const o = s.objects.find((x) => x.id === objectId); return o?.loyaltyPoints.balance.int === 3 ? o : null; });
   check("undoing the free cut (Reactivar) → back to 3", Boolean(objA));
@@ -271,7 +271,7 @@ async function main() {
   await B.app.post("/api/barber", { action: "completeBooking", id: b0, method: "efectivo", stampCode: await stampCode(B, b0) });
   await waitFor((s) => s.objects.find((x) => x.id === objectB)?.loyaltyPoints.balance.int === 1);
   st = await state();
-  check("shop B's Realizada moves only shop B's pass (1 de 5); shop A's stays at its count", st.objects.find((x) => x.id === objectB).loyaltyPoints.balance.int === 1 && st.objects.find((x) => x.id === objectB).textModulesData[0].body === "1 de 5 para tu corte gratis" && st.objects.find((x) => x.id === objectId).loyaltyPoints.balance.int !== 1);
+  check("shop B's Realizada moves only shop B's pass (1 de 5); shop A's stays at its count", st.objects.find((x) => x.id === objectB).loyaltyPoints.balance.int === 1 && st.objects.find((x) => x.id === objectB).textModulesData[0].body === "1 de 5 para tu servicio gratis" && st.objects.find((x) => x.id === objectId).loyaltyPoints.balance.int !== 1);
   check("shop B's pass gets its own banner (shop B, 1 de 5)", heroOf(st.objects.find((x) => x.id === objectB))?.shop === B.shopId && heroOf(st.objects.find((x) => x.id === objectB))?.filled === 1 && heroOf(st.objects.find((x) => x.id === objectB))?.every === 5);
   check("every call carried the Bearer token (mock refuses otherwise) and every id is under the issuer", st.calls.filter((c) => c.kind).every((c) => !c.id || c.id.startsWith(`${ISSUER}.`)));
 

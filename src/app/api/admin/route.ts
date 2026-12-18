@@ -1,3 +1,4 @@
+import { isBusinessType } from "@/lib/business";
 import { barberLimitError, billingInfo, cancelSubscription, startCheckout, syncSubscription } from "@/lib/billing";
 import { cashReport, completeBooking, deleteProduct, earningsData, listProducts, looseSale, lostClients, markInvited, rewardPhones, saveProduct, saveStamps, setCommission } from "@/lib/caja";
 import { connectMp, depositStatus, disconnectMp, expireHolds, saveDepositConfig, ShopMpError } from "@/lib/deposit";
@@ -95,12 +96,12 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
   switch (body.action) {
     case "saveSettings": {
       const shopName = text(body.shopName, 60);
-      if (shopName.length < 2) return "Escribe el nombre de la barbería.";
+      if (shopName.length < 2) return "Escribe el nombre del salón.";
       // The shop's own WhatsApp (required): the page's WhatsApp buttons open it.
       const whatsapp = toChileMobile(text(body.whatsapp, 30));
-      if (!whatsapp) return text(body.whatsapp, 30) ? "Revisa el WhatsApp de la barbería: debe ser un celular chileno (ej: +56 9 4426 8291)." : "Escribe el WhatsApp de la barbería (ej: +56 9 4426 8291).";
+      if (!whatsapp) return text(body.whatsapp, 30) ? "Revisa el WhatsApp del salón: debe ser un celular chileno (ej: +56 9 4426 8291)." : "Escribe el WhatsApp del salón (ej: +56 9 4426 8291).";
       const ownerEmail = text(body.ownerEmail, 160).toLowerCase();
-      if (!isEmail(ownerEmail)) return "Revisa el correo del dueño.";
+      if (!isEmail(ownerEmail)) return "Revisa el correo de la dueña.";
       if (ownerEmail !== shop.ownerEmail.toLowerCase() && ownerEmail === superEmail()) return "Ese correo no está disponible.";
       const slotStep = [10, 15, 20, 30, 45, 60].includes(int(body.slotStep)) ? int(body.slotStep) : 30;
       const bookingDays = Math.min(120, Math.max(7, int(body.bookingDays) || 30));
@@ -108,12 +109,12 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
       const coords = parseCoords(body.lat, body.lng);
       if (typeof coords === "string") return coords;
       try {
-        await q("update bm_shops set shop_name=$1, tagline=$2, city=$3, address=$4, whatsapp=$5, instagram=$6, owner_email=$7, slot_step=$8, booking_days=$9, updated_at=now() where id=$10",
-          [shopName, text(body.tagline, 120), text(body.city, 60), text(body.address, 160), whatsapp, text(body.instagram, 60).replace(/^@/, ""), ownerEmail, slotStep, bookingDays, shopId]);
+        await q("update bm_shops set shop_name=$1, tagline=$2, city=$3, address=$4, whatsapp=$5, instagram=$6, owner_email=$7, slot_step=$8, booking_days=$9, business_type=coalesce($11, business_type), updated_at=now() where id=$10",
+          [shopName, text(body.tagline, 120), text(body.city, 60), text(body.address, 160), whatsapp, text(body.instagram, 60).replace(/^@/, ""), ownerEmail, slotStep, bookingDays, shopId, isBusinessType(body.businessType) ? body.businessType : null]);
         // Older panels don't send coordinates: keep the saved ones.
         if (coords !== undefined) await q("update bm_shops set lat=$1, lng=$2 where id=$3", [coords?.lat ?? null, coords?.lng ?? null, shopId]);
       } catch (error) {
-        if ((error as { code?: string }).code === "23505") return "Ese correo ya es dueño de otra barbería.";
+        if ((error as { code?: string }).code === "23505") return "Ese correo ya es dueña de otro salón.";
         throw error;
       }
       // Google Wallet: a new name or new coordinates update the shop's loyalty class now (after the answer,
@@ -147,14 +148,14 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
     case "saveBarber": {
       const id = idOf(body.id);
       const name = text(body.name, 60);
-      if (name.length < 2) return "Escribe el nombre del barbero.";
+      if (name.length < 2) return "Escribe el nombre de la profesional.";
       const email = text(body.email, 160).toLowerCase();
-      if (email && !isEmail(email)) return "Revisa el correo del barbero.";
+      if (email && !isEmail(email)) return "Revisa el correo de la profesional.";
       const password = text(body.password, 200);
-      if (password && password.length < 6) return "La contraseña del barbero debe tener al menos 6 caracteres.";
+      if (password && password.length < 6) return "La contraseña de la profesional debe tener al menos 6 caracteres.";
       const phoneRaw = text(body.phone, 30);
       const phone = phoneRaw ? toChileMobile(phoneRaw) : "";
-      if (phone === null) return "Revisa el WhatsApp del barbero: debe ser un celular chileno (ej: +56 9 1234 5678).";
+      if (phone === null) return "Revisa el WhatsApp de la profesional: debe ser un celular chileno (ej: +56 9 1234 5678).";
       const photoId = await ownImage(shopId, body.photoId);
       const schedule = JSON.stringify(cleanSchedule(body.schedule));
       const commission = body.commission === undefined || body.commission === "" ? null : int(body.commission);
@@ -165,7 +166,7 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
         if (id) {
           const rows = await q("update bm_barbers set name=$1, specialty=$2, bio=$3, photo_id=$4, active=$5, schedule=$6, email=nullif($7,''), phone=$10 where id=$8 and shop_id=$9 and not deleted returning id",
             [name, text(body.specialty, 60), text(body.bio, 280), photoId, body.active !== false, schedule, email, id, shopId, phone]);
-          if (!rows.length) return "Ese barbero no existe.";
+          if (!rows.length) return "Esa profesional no existe.";
           if (commission !== null) await q("update bm_barbers set commission=$1 where id=$2 and shop_id=$3", [commission, id, shopId]);
           if (password) await q("update bm_barbers set password_hash=$1 where id=$2 and shop_id=$3", [hashPassword(password), id, shopId]);
           if (!email) await q("update bm_barbers set password_hash=null where id=$1 and shop_id=$2", [id, shopId]);
@@ -174,7 +175,7 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
             [shopId, name, text(body.specialty, 60), text(body.bio, 280), photoId, body.active !== false, schedule, email, email && password ? hashPassword(password) : null, phone, commission ?? 50]);
         }
       } catch (error) {
-        if ((error as { code?: string }).code === "23505") return "Ese correo ya lo usa otro barbero.";
+        if ((error as { code?: string }).code === "23505") return "Ese correo ya lo usa otra profesional.";
         throw error;
       }
       return null;
@@ -182,7 +183,7 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
     case "deleteBarber": {
       const id = idOf(body.id);
       const [future] = await q<{ n: number }>("select count(*)::int n from bm_bookings where barber_id=$1 and shop_id=$2 and day >= $3 and status='confirmada'", [id, shopId, todayInChile()]);
-      if (Number(future?.n) > 0 && !body.force) return `Este barbero tiene ${future.n} reserva(s) por venir. Cancélalas primero o márcalo como inactivo.`;
+      if (Number(future?.n) > 0 && !body.force) return `Esta profesional tiene ${future.n} reserva(s) por venir. Cancélalas primero o márcalo como inactivo.`;
       await q("update bm_barbers set deleted=true, active=false, email=null, password_hash=null where id=$1 and shop_id=$2", [id, shopId]);
       return null;
     }
@@ -255,7 +256,7 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
     case "clientsCsv":
       return clientsCsv(shop);
     case "walletNotice":
-      return sendWalletNotice(shop, body.phone, body.message, { role: "owner", id: null, name: "Dueño" });
+      return sendWalletNotice(shop, body.phone, body.message, { role: "owner", id: null, name: "Dueña" });
     case "walletLink": {
       return staffWalletLink(shop, body.phone, origin(request));
     }
@@ -338,9 +339,9 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
       const result = await syncSubscription(shopId).catch(() => ({ ok: false as const, error: "No pudimos consultar Mercado Pago." }));
       return result.ok ? null : result.error;
     }
-    // ——— Borrar la barbería (pide escribir su enlace) ———
+    // ——— Borrar el salón (pide escribir su enlace) ———
     case "deleteShop": {
-      if (shop.exempt) return "La barbería de demostración no se puede borrar.";
+      if (shop.exempt) return "El salón de demostración no se puede borrar.";
       if (text(body.confirm, 60) !== shop.slug) return `Para borrarla escribe exactamente: ${shop.slug}`;
       const [sub] = await q<{ mp_status: string | null; mp_preapproval_id: string | null }>("select mp_status, mp_preapproval_id from bm_subscriptions where shop_id = $1", [shopId]);
       if (sub?.mp_status === "authorized") return "Primero cancela tu suscripción en «Plan y pago».";

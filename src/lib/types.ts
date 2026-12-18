@@ -6,7 +6,8 @@ export type Settings = { id: number; slug: string; shopName: string; tagline: st
   /** Abono al reservar: off | fixed ($) | percent (%), and whether the shop's own Mercado Pago is connected. */ depositMode: DepositMode; depositValue: number; mpConnected: boolean;
   /** Optional coordinates of the shop (Google Wallet merchantLocations; null = not set). */ lat: number | null; lng: number | null;
   /** Colores (src/lib/theme.ts): palette id and/or own colours, null = the original look. */ themePreset: string | null; themeAccent: string | null; themeBg: string | null;
-  /** Logo (square image in bm_images), null = initials badge. */ logoId: number | null };
+  /** Logo (square image in bm_images), null = initials badge. */ logoId: number | null;
+  /** Kind of beauty business (src/lib/business.ts). */ businessType: string };
 /** How a shop's pages look: CSS variables of its colours (empty = original), its logo url ("" = none) and initials for the badge. */
 export type ShopLook = { vars: Record<string, string>; panelVars: Record<string, string>; logo: string; initials: string; themeColor: string };
 export type DepositMode = "off" | "fixed" | "percent";

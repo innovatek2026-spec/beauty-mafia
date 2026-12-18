@@ -1,14 +1,14 @@
 {
-  "name": "barber-mafia",
+  "name": "beauty-mafia",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "db:setup": "node scripts/setup-db.mjs",
     "test:local": "bash scripts/test/run-local.sh",
-    "test:isolation": "node scripts/test/isolation-test.mjs"
+    "test:isolation": "node scripts/test/isolation-test.mjs",
+    "db:seed-demo": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.80.0",

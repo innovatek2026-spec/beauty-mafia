@@ -1,5 +1,6 @@
 "use client";
 
+import { BUSINESSES, businessById, type BusinessType } from "@/lib/business";
 import "../app/panel.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -24,8 +25,8 @@ type WaStatus = { configured: boolean; config: { token: boolean; phoneNumberId: 
 type Data = { today: string; settings: Settings & { hasPassword: boolean }; superAdmin: boolean; look?: ShopLook; mailReady: boolean; walletReady?: boolean; whatsapp: WaStatus | null; barbers: Barber[]; services: Service[]; blocks: Block[]; bookings: Booking[]; billing: BillingInfo;
   products: Product[]; rewards: string[]; deposit: DepositInfo };
 type Auth = { loggedIn: boolean; shop: { name: string; slug: string } | null; superAdmin: boolean; mailReady: boolean };
-type Tab = "agenda" | "reservas" | "caja" | "ganancias" | "clientes" | "barberos" | "servicios" | "barberia" | "plan";
-const TAB_LABEL: Record<Tab, string> = { agenda: "Agenda", reservas: "Reservas", caja: "Caja", ganancias: "Ganancias", clientes: "Clientes", barberos: "Barberos", servicios: "Servicios", barberia: "Barbería", plan: "Plan y pago" };
+type Tab = "agenda" | "reservas" | "caja" | "ganancias" | "clientes" | "profesionales" | "servicios" | "barberia" | "plan";
+const TAB_LABEL: Record<Tab, string> = { agenda: "Agenda", reservas: "Reservas", caja: "Caja", ganancias: "Ganancias", clientes: "Clientes", profesionales: "Profesionales", servicios: "Servicios", barberia: "Salón", plan: "Plan y pago" };
 
 export default function AdminApp({ signup = false }: { signup?: boolean }) {
   const [auth, setAuth] = useState<Auth | null>(null);
@@ -42,7 +43,8 @@ export default function AdminApp({ signup = false }: { signup?: boolean }) {
 }
 
 function Signup({ onDone, onLogin }: { onDone: () => void; onLogin: () => void }) {
-  const [form, setForm] = useState({ shopName: "", city: "", whatsapp: "", email: "", password: "", accept: false });
+  const [form, setForm] = useState({ businessType: "" as BusinessType | "", shopName: "", city: "", whatsapp: "", email: "", password: "", accept: false });
+  const biz = form.businessType ? businessById(form.businessType) : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -50,25 +52,35 @@ function Signup({ onDone, onLogin }: { onDone: () => void; onLogin: () => void }
       <form className="pk-card" onSubmit={async (e) => {
         e.preventDefault();
         const whatsapp = toChileMobile(form.whatsapp);
-        if (!whatsapp) { setError("Revisa el WhatsApp de la barbería: debe ser un celular chileno (ej: +56 9 4426 8291)."); return; }
+        if (!whatsapp) { setError("Revisa el WhatsApp del salón: debe ser un celular chileno (ej: +56 9 4426 8291)."); return; }
         setBusy(true); setError("");
         try { await api("/api/admin/auth", { action: "signup", ...form, whatsapp }); window.history.replaceState(null, "", "/admin?bienvenida=1"); onDone(); }
-        catch (err) { setError(err instanceof Error ? err.message : "No pudimos crear tu barbería."); }
+        catch (err) { setError(err instanceof Error ? err.message : "No pudimos crear tu salón."); }
         setBusy(false);
       }}>
         <p className="pk-kicker">PRUEBA 3 DÍAS GRATIS</p>
-        <h1 className="pk-title">CREA TU BARBERÍA</h1>
-        <label>Nombre de la barbería<input value={form.shopName} maxLength={60} onChange={(e) => setForm({ ...form, shopName: e.target.value })} placeholder="Ej: Barbería Don Pepe" required autoFocus /></label>
+        <h1 className="pk-title">CREA TU SALÓN</h1>
+        <fieldset className="pk-biz">
+          <legend>¿Qué tipo de negocio tienes?</legend>
+          {BUSINESSES.map((b) => (
+            <label key={b.id} className={`pk-biz-opt${form.businessType === b.id ? " on" : ""}`}>
+              <input type="radio" name="businessType" value={b.id} checked={form.businessType === b.id} onChange={() => setForm({ ...form, businessType: b.id })} required />
+              <span><b>{b.name}</b><small>{b.detail}</small></span>
+            </label>
+          ))}
+        </fieldset>
+        {biz && <p className="pk-hint">Te dejamos {biz.services.length} servicios de ejemplo para {biz.name.toLowerCase()} con precio y duración ({biz.services.slice(0, 3).map((x) => x.name).join(", ")}…). Los cambias cuando quieras.</p>}
+        <label>Nombre del salón<input value={form.shopName} maxLength={60} onChange={(e) => setForm({ ...form, shopName: e.target.value })} placeholder={biz?.example ?? "Ej: Nails by Pepa"} required autoFocus /></label>
         <label>Ciudad<input value={form.city} maxLength={60} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Ej: Los Ángeles" /></label>
-        <label>WhatsApp de la barbería<input name="whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={form.whatsapp} maxLength={30} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} onBlur={() => { const n = toChileMobile(form.whatsapp); if (n) setForm((f) => ({ ...f, whatsapp: n })); }} placeholder="+56 9 1234 5678" required /></label>
-        <p className="pk-hint">Tus clientes te escriben a este número desde tu página. Cada barbero confirma las citas desde su propio WhatsApp con un toque en su app.</p>
+        <label>WhatsApp del salón<input name="whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={form.whatsapp} maxLength={30} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} onBlur={() => { const n = toChileMobile(form.whatsapp); if (n) setForm((f) => ({ ...f, whatsapp: n })); }} placeholder="+56 9 1234 5678" required /></label>
+        <p className="pk-hint">Tus clientes te escriben a este número desde tu página. Cada profesional confirma las citas desde su propio WhatsApp con un toque en su app.</p>
         <label>Tu correo<input type="email" autoComplete="email" value={form.email} maxLength={160} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="tu@correo.cl" required /></label>
         <label>Contraseña<input type="password" autoComplete="new-password" value={form.password} minLength={8} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="mínimo 8 caracteres" required /></label>
-        <label className="pk-consent"><input type="checkbox" checked={form.accept} onChange={(e) => setForm({ ...form, accept: e.target.checked })} /><span>Acepto los <a href="/terminos-y-condiciones" target="_blank" rel="noopener">Términos y condiciones</a> y la <a href="/politica-de-privacidad" target="_blank" rel="noopener">Política de privacidad</a>, y que después de los 3 días de prueba la barbería se suspende si no elijo un plan (ver <a href="/devoluciones" target="_blank" rel="noopener">devoluciones y retracto</a>).</span></label>
-        <button className="pk-btn wide" disabled={busy || !form.accept}>{busy ? "Creando…" : "Crear mi barbería"}</button>
+        <label className="pk-consent"><input type="checkbox" checked={form.accept} onChange={(e) => setForm({ ...form, accept: e.target.checked })} /><span>Acepto los <a href="/terminos-y-condiciones" target="_blank" rel="noopener">Términos y condiciones</a> y la <a href="/politica-de-privacidad" target="_blank" rel="noopener">Política de privacidad</a>, y que después de los 3 días de prueba el salón se suspende si no elijo un plan (ver <a href="/devoluciones" target="_blank" rel="noopener">devoluciones y retracto</a>).</span></label>
+        <button className="pk-btn wide" disabled={busy || !form.accept}>{busy ? "Creando…" : "Crear mi salón"}</button>
         <p className="pk-hint">Sin tarjeta. Después eliges un plan (IVA incluido): {plansSummary(formatCLP)}.</p>
         {error && <p className="pk-error">{error}</p>}
-        <button type="button" className="pk-link" onClick={onLogin}>Ya tengo una barbería: ingresar</button>
+        <button type="button" className="pk-link" onClick={onLogin}>Ya tengo un salón: ingresar</button>
         <Link href="/" className="pk-back">← Volver</Link>
       </form>
       <LegalLinks className="pk-legal" />
@@ -94,7 +106,7 @@ function Login({ auth, onDone, onSignup }: { auth: Auth; onDone: () => void; onS
   return (
     <main className="pk pk-login">
       <div className="pk-card">
-        <p className="pk-kicker">PANEL DEL DUEÑO</p>
+        <p className="pk-kicker">PANEL DE LA DUEÑA</p>
         <h1 className="pk-title">INGRESAR</h1>
         {step === "email" && (
           <form onSubmit={(e) => { e.preventDefault(); void run(async () => {
@@ -102,9 +114,9 @@ function Login({ auth, onDone, onSignup }: { auth: Auth; onDone: () => void; onS
             setInfo(found);
             if (found.hasPassword) setStep("password");
             else if (found.canCode) { await api("/api/admin/auth", { action: "send-code", email }); setStep("code"); }
-            else setError("Esta barbería no tiene contraseña y el correo no está disponible. Escríbenos.");
+            else setError("Este salón no tiene contraseña y el correo no está disponible. Escríbenos.");
           }); }}>
-            <label>Correo del dueño<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>
+            <label>Correo de la dueña<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>
             <button className="pk-btn wide" disabled={busy}>{busy ? "Buscando…" : "Continuar"}</button>
             <button type="button" className="pk-link" onClick={() => { setError(""); setStep("forgot"); }}>¿Olvidaste tu contraseña?</button>
           </form>
@@ -120,14 +132,14 @@ function Login({ auth, onDone, onSignup }: { auth: Auth; onDone: () => void; onS
         )}
         {step === "forgot" && (
           <form onSubmit={(e) => { e.preventDefault(); void run(async () => { const r = await api<{ emailHint: string }>("/api/admin/auth", { action: "forgot", email }); setInfo((i) => ({ hasPassword: i?.hasPassword ?? true, canCode: true, emailHint: r.emailHint })); setCode(""); setNewPassword(""); setStep("reset"); }); }}>
-            <p className="pk-hint">Escribe el correo del dueño. Si tiene una barbería, te enviamos un código para crear una contraseña nueva.</p>
-            <label>Correo del dueño<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>
+            <p className="pk-hint">Escribe el correo de la dueña. Si tiene un salón, te enviamos un código para crear una contraseña nueva.</p>
+            <label>Correo de la dueña<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></label>
             <button className="pk-btn wide" disabled={busy}>{busy ? "Enviando…" : "Enviarme el código"}</button>
           </form>
         )}
         {step === "reset" && (
           <form onSubmit={(e) => { e.preventDefault(); void run(async () => { await api("/api/admin/auth", { action: "reset", email, code, password: newPassword }); onDone(); }); }}>
-            <p>Si <b>{info?.emailHint || email}</b> tiene una barbería, te llegó un código (revisa spam). Vence en 10 minutos.</p>
+            <p>Si <b>{info?.emailHint || email}</b> tiene un salón, te llegó un código (revisa spam). Vence en 10 minutos.</p>
             <label>Código<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required autoFocus className="pk-code" /></label>
             <label>Nueva contraseña<input type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="mínimo 8 caracteres" required /></label>
             <button className="pk-btn wide" disabled={busy || code.length !== 6 || newPassword.length < 8}>Guardar y entrar</button>
@@ -145,7 +157,7 @@ function Login({ auth, onDone, onSignup }: { auth: Auth; onDone: () => void; onS
         )}
         {step !== "email" && <button type="button" className="pk-link" onClick={() => { setStep("email"); setError(""); }}>Usar otro correo</button>}
         {error && <p className="pk-error">{error}</p>}
-        <button type="button" className="pk-link" onClick={onSignup}>¿Aún no tienes cuenta? Crea tu barbería gratis</button>
+        <button type="button" className="pk-link" onClick={onSignup}>¿Aún no tienes cuenta? Crea tu salón gratis</button>
         <Link href="/" className="pk-back">← Volver</Link>
       </div>
     </main>
@@ -201,14 +213,14 @@ function Panel({ onLogout, welcome }: { onLogout: () => void; welcome: boolean }
         </div>
       </header>
       {suspended ? (
-        <div className="pk-banner danger"><strong>Tu barbería está suspendida.</strong> Tus clientes no pueden reservar y tus barberos no pueden usar su app. <button type="button" className="pk-link" onClick={() => setTab("plan")}>Elige un plan para reactivarla</button></div>
+        <div className="pk-banner danger"><strong>Tu salón está suspendido.</strong> Tus clientes no pueden reservar y tus profesionales no pueden usar su app. <button type="button" className="pk-link" onClick={() => setTab("plan")}>Elige un plan para reactivarla</button></div>
       ) : !b.exempt && b.status === "trial" ? (
         <div className="pk-banner">Prueba gratis: te {b.trialDaysLeft === 1 ? "queda 1 día" : `quedan ${b.trialDaysLeft} días`}. <button type="button" className="pk-link" onClick={() => setTab("plan")}>Ver planes</button></div>
       ) : null}
       {!data.settings.emailVerified && <VerifyEmail data={data} post={post} onDone={() => { say("Correo verificado · tu página ya está publicada"); void refresh(); }} />}
       {(welcome || data.barbers.length === 0) && <Onboarding data={data} link={link} go={setTab} />}
       <nav className="pk-tabs">
-        {(["agenda", "reservas", "caja", "ganancias", "clientes", "barberos", "servicios", "barberia", "plan"] as Tab[]).map((t) => (
+        {(["agenda", "reservas", "caja", "ganancias", "clientes", "profesionales", "servicios", "barberia", "plan"] as Tab[]).map((t) => (
           <button key={t} type="button" className={tab === t ? "active" : ""} onClick={() => { if (t === "agenda") setPast(false); setTab(t); }}>{TAB_LABEL[t]}</button>
         ))}
       </nav>
@@ -217,7 +229,7 @@ function Panel({ onLogout, welcome }: { onLogout: () => void; welcome: boolean }
       {tab === "caja" && <CashView post={post} products={data.products} barbers={data.barbers.map((x) => ({ id: x.id, name: x.name }))} today={data.today} stamp={data.bookings.filter((x) => x.status === "realizada").length} onChanged={() => void refresh()} say={say} />}
       {tab === "ganancias" && <EarningsView post={post} owner stamp={data.bookings.filter((b) => b.status === "realizada").length} />}
       {tab === "clientes" && <ClientsView post={post} owner shopName={data.settings.shopName} slug={data.settings.slug} say={say} onOpen={(c) => setSheet({ kind: "client", phone: c.phone, name: c.name })} />}
-      {tab === "barberos" && <BarbersTab data={data} act={act} safe={safe} />}
+      {tab === "profesionales" && <BarbersTab data={data} act={act} safe={safe} />}
       {tab === "servicios" && <ServicesTab data={data} act={act} safe={safe} />}
       {tab === "barberia" && <ShopTab data={data} act={act} safe={safe} link={link} onDeleted={onLogout} refresh={refresh} say={say} />}
       {tab === "plan" && <PlanTab data={data} act={act} say={say} />}
@@ -239,7 +251,7 @@ function VerifyEmail({ data, post, onDone }: { data: Data; post: Post; onDone: (
     <section className="pk-card pk-verify" aria-label="Verifica tu correo">
       <p className="pk-kicker">ÚLTIMO PASO PARA PUBLICAR</p>
       <strong className="pk-verify-title">Verifica tu correo</strong>
-      <p className="pk-hint">Te enviamos un código de 6 dígitos a <b>{data.settings.ownerEmail}</b> (revisa también spam). Tu página de reservas se publica apenas lo escribas; mientras tanto puedes dejar todo listo: barberos, servicios y horarios.</p>
+      <p className="pk-hint">Te enviamos un código de 6 dígitos a <b>{data.settings.ownerEmail}</b> (revisa también spam). Tu página de reservas se publica apenas lo escribas; mientras tanto puedes dejar todo listo: profesionales, servicios y horarios.</p>
       <form className="pk-verify-form" onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setError(""); setNote("");
         try { await post({ action: "verifyEmail", code }); onDone(); } catch (err) { setError(err instanceof Error ? err.message : "No se pudo verificar."); }
@@ -261,7 +273,7 @@ function VerifyEmail({ data, post, onDone }: { data: Data; post: Post; onDone: (
 function Onboarding({ data, link, go }: { data: Data; link: string; go: (t: Tab) => void }) {
   const [copied, setCopied] = useState(false);
   const steps = [
-    { done: data.barbers.length > 0, text: "Agrega a tus barberos (con foto, horario y su acceso a la app)", tab: "barberos" as Tab },
+    { done: data.barbers.length > 0, text: "Agrega a tus profesionales (con foto, horario y su acceso a la app)", tab: "profesionales" as Tab },
     { done: data.services.length > 0, text: "Revisa tus servicios y precios", tab: "servicios" as Tab },
     { done: Boolean(data.settings.whatsapp && data.settings.address), text: "Completa la dirección y el WhatsApp del local", tab: "barberia" as Tab },
   ];
@@ -275,14 +287,14 @@ function Onboarding({ data, link, go }: { data: Data; link: string; go: (t: Tab)
   );
 }
 
-/** "Solicita la app para tus barberos aquí": opens the platform's WhatsApp (outside the panel/app) with the shop's details. */
+/** "Solicita la app para tus profesionales aquí": opens the platform's WhatsApp (outside the panel/app) with the shop's details. */
 function BarberAppRequest({ shopName, slug }: { shopName: string; slug: string }) {
   const href = barberAppRequestLink(shopName, slug);
   if (!href) return null;
   return (
     <div className="pk-app-request" data-testid="barber-app-request">
-      <div><strong>App para tus barberos</strong><small>Agenda, avisos con sonido de cada reserva y confirmación por WhatsApp, en el celular de cada barbero.</small></div>
-      <a className="pk-btn wa" href={href} target="_blank" rel="noopener noreferrer">Solicita la app para tus barberos aquí</a>
+      <div><strong>App para tus profesionales</strong><small>Agenda, avisos con sonido de cada reserva y confirmación por WhatsApp, en el celular de cada profesional.</small></div>
+      <a className="pk-btn wa" href={href} target="_blank" rel="noopener noreferrer">Solicita la app para tus profesionales aquí</a>
     </div>
   );
 }
@@ -306,8 +318,8 @@ function BookingsTab({ data, past, setPast, act, onConfirm, onClient }: { data: 
           <button type="button" className={!past && view === "proximas" ? "active" : ""} onClick={() => { setPast(false); setView("proximas"); }}>Próximas</button>
           <button type="button" className={past ? "active" : ""} onClick={() => setPast(true)}>Pasadas</button>
         </div>
-        <select value={barber} onChange={(e) => setBarber(Number(e.target.value))} aria-label="Barbero">
-          <option value={0}>Todos los barberos</option>
+        <select value={barber} onChange={(e) => setBarber(Number(e.target.value))} aria-label="Profesional">
+          <option value={0}>Todas las profesionales</option>
           {data.barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
         <label className="pk-inline"><input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> Ver canceladas</label>
@@ -333,12 +345,12 @@ function AgendaTab({ data, past, act, onConfirm, sheet, setSheet, refresh }: { d
     <section className="pk-section">
       <Reminders bookings={data.bookings.filter((b) => !barber || b.barberId === barber)} today={data.today} address={address} post={(body) => api("/api/admin", body)} showBarber onSent={() => void refresh()} />
       <div className="pk-filters">
-        <select value={barber} onChange={(e) => setBarber(Number(e.target.value))} aria-label="Barbero">
-          <option value={0}>Todos los barberos (columnas)</option>
+        <select value={barber} onChange={(e) => setBarber(Number(e.target.value))} aria-label="Profesional">
+          <option value={0}>Todas las profesionales (columnas)</option>
           {data.barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </select>
       </div>
-      {shown.length === 0 ? <p className="pk-muted pk-empty">Agrega a tus barberos para ver la agenda.</p> : (
+      {shown.length === 0 ? <p className="pk-muted pk-empty">Agrega a tus profesionales para ver la agenda.</p> : (
         <Agenda key={barber} bookings={data.bookings} blocks={data.blocks} today={data.today} columns={shown.map((b) => ({ id: b.id, name: b.name, schedule: b.schedule }))} onOpen={(b) => setOpenId(b.id)}
           onSlot={suspended ? undefined : (barberId, date, time) => setSheet({ kind: "slot", barberId, date, time })} ghost={sheet?.kind === "slot" ? sheet : null} />
       )}
@@ -373,7 +385,7 @@ function PhotoField({ url, onChange, round }: { url: string; onChange: (v: { id:
           {busy ? "Subiendo…" : url ? "Cambiar foto" : "Subir foto"}
         </button>
         {url && <button type="button" className="pk-link" onClick={() => onChange(null)}>Quitar</button>}
-        {round === undefined && <p className="pk-hint">Ideal: foto del barbero recortada (PNG sin fondo), de cuerpo hasta la cintura.</p>}
+        {round === undefined && <p className="pk-hint">Ideal: foto de la profesional recortada (PNG sin fondo), de cuerpo hasta la cintura.</p>}
         {error && <p className="pk-error">{error}</p>}
       </div>
     </div>
@@ -391,9 +403,9 @@ function BarbersTab({ data, act, safe }: { data: Data; act: (b: Record<string, u
   async function save() {
     if (!edit) return;
     const phone = edit.phone.trim() ? toChileMobile(edit.phone) : "";
-    if (phone === null) { setError("Revisa el WhatsApp del barbero: debe ser un celular chileno (ej: +56 9 1234 5678)."); return; }
+    if (phone === null) { setError("Revisa el WhatsApp de la profesional: debe ser un celular chileno (ej: +56 9 1234 5678)."); return; }
     setBusy(true); setError("");
-    try { await act({ action: "saveBarber", ...edit, phone }, edit.id ? "Barbero actualizado" : "Barbero agregado"); setEdit(null); }
+    try { await act({ action: "saveBarber", ...edit, phone }, edit.id ? "Profesional actualizada" : "Profesional agregada"); setEdit(null); }
     catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar."); }
     setBusy(false);
   }
@@ -405,30 +417,30 @@ function BarbersTab({ data, act, safe }: { data: Data; act: (b: Record<string, u
     const cantActivate = Boolean(limit && activeOthers(edit.id) >= limit.max);
     return (
       <section className="pk-section">
-        <div className="pk-edit-head"><h2>{edit.id ? `Editar a ${edit.name}` : "Nuevo barbero"}</h2><button type="button" className="pk-icon" aria-label="Cerrar" onClick={() => setEdit(null)}><X size={20} /></button></div>
+        <div className="pk-edit-head"><h2>{edit.id ? `Editar a ${edit.name}` : "Nueva profesional"}</h2><button type="button" className="pk-icon" aria-label="Cerrar" onClick={() => setEdit(null)}><X size={20} /></button></div>
         <div className="pk-card">
           <PhotoField url={edit.photo} onChange={(v) => setEdit({ ...edit, photoId: v?.id ?? null, photo: v?.url ?? "" })} />
-          <label>Nombre<input value={edit.name} maxLength={60} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ej: Mateo Rojas" /></label>
-          <label>Especialidad<input value={edit.specialty} maxLength={60} onChange={(e) => setEdit({ ...edit, specialty: e.target.value })} placeholder="Ej: Fades y color" /></label>
-          <label>Sobre el barbero<textarea className="pk-textarea" rows={2} value={edit.bio} maxLength={280} onChange={(e) => setEdit({ ...edit, bio: e.target.value })} placeholder="Ej: 8 años de experiencia, especialista en degradados" /></label>
-          <label>WhatsApp del barbero <span className="pk-muted">(opcional)</span><input name="barberPhone" type="tel" inputMode="tel" value={edit.phone} maxLength={30} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} placeholder="+56 9 1234 5678" /></label>
-          <label>Comisión del barbero (%)<input inputMode="numeric" value={String(edit.commission)} maxLength={3} onChange={(e) => setEdit({ ...edit, commission: Math.min(100, Number(e.target.value.replace(/\D/g, "")) || 0) })} /></label>
+          <label>Nombre<input value={edit.name} maxLength={60} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ej: Valentina Soto" /></label>
+          <label>Especialidad<input value={edit.specialty} maxLength={60} onChange={(e) => setEdit({ ...edit, specialty: e.target.value })} placeholder="Ej: Uñas acrílicas y nail art" /></label>
+          <label>Sobre la profesional<textarea className="pk-textarea" rows={2} value={edit.bio} maxLength={280} onChange={(e) => setEdit({ ...edit, bio: e.target.value })} placeholder="Ej: 8 años de experiencia, especialista en uñas acrílicas y diseños." /></label>
+          <label>WhatsApp de la profesional <span className="pk-muted">(opcional)</span><input name="barberPhone" type="tel" inputMode="tel" value={edit.phone} maxLength={30} onChange={(e) => setEdit({ ...edit, phone: e.target.value })} placeholder="+56 9 1234 5678" /></label>
+          <label>Comisión de la profesional (%)<input inputMode="numeric" value={String(edit.commission)} maxLength={3} onChange={(e) => setEdit({ ...edit, commission: Math.min(100, Number(e.target.value.replace(/\D/g, "")) || 0) })} /></label>
           <p className="pk-hint">Lo que se lleva de cada servicio que cobra (la Caja calcula su parte y la del local).</p>
           <label className="pk-inline"><input type="checkbox" checked={edit.active} disabled={cantActivate && !edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Activo (aparece para reservar)</label>
-          {cantActivate && <p className="pk-hint pk-limit">Tu plan {limit?.plan} permite {limit?.max} barbero activo. Para activar más barberos, cámbiate a un plan <b>Barbería</b> (barberos ilimitados) en «Plan y pago».</p>}
+          {cantActivate && <p className="pk-hint pk-limit">Tu plan {limit?.plan} permite {limit?.max} profesional activa. Para activar más profesionales, cámbiate a un plan <b>Salón</b> (profesionales ilimitadas) en «Plan y pago».</p>}
         </div>
         <h3 className="pk-sub">Horario semanal</h3>
         <div className="pk-card"><ScheduleEditor value={edit.schedule} onChange={(schedule) => setEdit({ ...edit, schedule })} /></div>
-        <h3 className="pk-sub">Acceso del barbero <span className="pk-muted">(opcional)</span></h3>
+        <h3 className="pk-sub">Acceso de la profesional <span className="pk-muted">(opcional)</span></h3>
         <div className="pk-card">
-          <p className="pk-hint">Con correo y contraseña, el barbero entra a su app (o a <b>/barbero</b>): ve su agenda, confirma citas y edita su foto, sus datos y su horario.</p>
-          <label>Correo<input type="email" value={edit.email} maxLength={160} onChange={(e) => setEdit({ ...edit, email: e.target.value })} placeholder="barbero@correo.cl" /></label>
+          <p className="pk-hint">Con correo y contraseña, la profesional entra a su app (o a <b>/profesional</b>): ve su agenda, confirma citas y edita su foto, sus datos y su horario.</p>
+          <label>Correo<input type="email" value={edit.email} maxLength={160} onChange={(e) => setEdit({ ...edit, email: e.target.value })} placeholder="profesional@correo.cl" /></label>
           <label>{edit.hasLogin ? "Nueva contraseña (deja vacío para no cambiarla)" : "Contraseña"}<input type="text" value={edit.password} maxLength={200} onChange={(e) => setEdit({ ...edit, password: e.target.value })} placeholder="mínimo 6 caracteres" autoComplete="off" /></label>
         </div>
         {error && <p className="pk-error">{error}</p>}
         <div className="pk-actions">
           <button type="button" className="pk-btn wide" disabled={busy} onClick={() => void save()}>{busy ? "Guardando…" : "Guardar"}</button>
-          {edit.id > 0 && <button type="button" className="pk-btn ghost danger" onClick={() => { if (confirm(`¿Eliminar a ${edit.name}? Sus reservas pasadas se conservan.`)) act({ action: "deleteBarber", id: edit.id }, "Barbero eliminado").then(() => setEdit(null)).catch((e) => setError(e.message)); }}><Trash2 size={16} /> Eliminar barbero</button>}
+          {edit.id > 0 && <button type="button" className="pk-btn ghost danger" onClick={() => { if (confirm(`¿Eliminar a ${edit.name}? Sus reservas pasadas se conservan.`)) act({ action: "deleteBarber", id: edit.id }, "Profesional eliminada").then(() => setEdit(null)).catch((e) => setError(e.message)); }}><Trash2 size={16} /> Eliminar profesional</button>}
         </div>
         {edit.id > 0 && (
           <>
@@ -459,11 +471,11 @@ function BarbersTab({ data, act, safe }: { data: Data; act: (b: Record<string, u
       <div className="pk-card"><BarberAppRequest shopName={data.settings.shopName} slug={data.settings.slug} /></div>
       {full ? (
         <div className="pk-card pk-limit-card">
-          <strong>Tu plan {limit?.plan} es para {limit?.max} barbero</strong>
-          <p className="pk-hint">Para sumar más barberos a tu equipo, cámbiate a un plan <b>Barbería</b> (barberos ilimitados, desde {formatCLP(PRICES.barberia.mensual)} al mes) en «Plan y pago».</p>
-          <button type="button" className="pk-btn wide" disabled><Plus size={18} /> Agregar barbero</button>
+          <strong>Tu plan {limit?.plan} es para {limit?.max} profesional</strong>
+          <p className="pk-hint">Para sumar más profesionales a tu equipo, cámbiate a un plan <b>Salón</b> (profesionales ilimitadas, desde {formatCLP(PRICES.barberia.mensual)} al mes) en «Plan y pago».</p>
+          <button type="button" className="pk-btn wide" disabled><Plus size={18} /> Agregar profesional</button>
         </div>
-      ) : <button type="button" className="pk-btn wide" onClick={() => open()}><Plus size={18} /> Agregar barbero</button>}
+      ) : <button type="button" className="pk-btn wide" onClick={() => open()}><Plus size={18} /> Agregar profesional</button>}
     </section>
   );
 }
@@ -514,15 +526,15 @@ function ServicesTab({ data, act, safe }: { data: Data; act: (b: Record<string, 
       <section className="pk-section">
         <div className="pk-edit-head"><h2>{edit.id ? `Editar ${edit.name}` : "Nuevo servicio"}</h2><button type="button" className="pk-icon" aria-label="Cerrar" onClick={() => setEdit(null)}><X size={20} /></button></div>
         <div className="pk-card">
-          <label>Nombre<input value={edit.name} maxLength={60} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ej: Corte" /></label>
-          <label>Descripción<input value={edit.description} maxLength={140} onChange={(e) => setEdit({ ...edit, description: e.target.value })} placeholder="Ej: Lavado, corte y peinado" /></label>
+          <label>Nombre<input value={edit.name} maxLength={60} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ej: Esmaltado permanente" /></label>
+          <label>Descripción<input value={edit.description} maxLength={140} onChange={(e) => setEdit({ ...edit, description: e.target.value })} placeholder="Ej: Esmalte gel de larga duración" /></label>
           <div className="pk-two">
             <label>Precio (CLP)<input inputMode="numeric" value={edit.price} onChange={(e) => setEdit({ ...edit, price: e.target.value.replace(/[^\d]/g, "") })} placeholder="10000" /></label>
             <label>Duración (min)<input inputMode="numeric" value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: e.target.value.replace(/\D/g, "") })} placeholder="45" /></label>
           </div>
           <label className="pk-inline"><input type="checkbox" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Activo (aparece para reservar)</label>
           <h3 className="pk-sub">Clip de referencia (se muestra al elegirlo)</h3>
-          <p className="pk-hint">Un video corto del corte que el cliente ve al tocar el servicio. Toca uno para verlo.</p>
+          <p className="pk-hint">Un video corto del servicio que el cliente ve al tocar el servicio. Toca uno para verlo.</p>
           <ClipPicker value={edit.clip} name={edit.name} photo={edit.photo} onChange={(clip) => setEdit({ ...edit, clip })} />
           <h3 className="pk-sub">Foto (si eliges «Sin clip / usar foto»)</h3>
           <PhotoField url={edit.photo} round={false} onChange={(v) => setEdit({ ...edit, photoId: v?.id ?? null, photo: v?.url ?? "" })} />
@@ -562,7 +574,7 @@ function ShopTab({ data, act, safe, link, onDeleted, refresh, say }: { data: Dat
   const s = data.settings;
   const [confirmSlug, setConfirmSlug] = useState("");
   const [deleteError, setDeleteError] = useState("");
-  const [form, setForm] = useState({ shopName: s.shopName, tagline: s.tagline, city: s.city, address: s.address, whatsapp: s.whatsapp, instagram: s.instagram, ownerEmail: s.ownerEmail, slotStep: s.slotStep, bookingDays: s.bookingDays });
+  const [form, setForm] = useState({ shopName: s.shopName, tagline: s.tagline, city: s.city, address: s.address, whatsapp: s.whatsapp, instagram: s.instagram, ownerEmail: s.ownerEmail, slotStep: s.slotStep, bookingDays: s.bookingDays, businessType: s.businessType || "salon" });
   // Optional coordinates "lat, lng" (Google Wallet shows the stamp card near the shop; Google decides when).
   const [coords, setCoords] = useState(s.lat != null && s.lng != null ? `${s.lat}, ${s.lng}` : "");
   const [password, setPassword] = useState("");
@@ -575,20 +587,21 @@ function ShopTab({ data, act, safe, link, onDeleted, refresh, say }: { data: Dat
     <section className="pk-section">
       <div className="pk-card">
         <p className="pk-hint">Enlace de tu página (compártelo en Instagram y WhatsApp): <a href={link} target="_blank" rel="noopener noreferrer"><b>{link}</b></a></p>
-        {field("shopName", "Nombre de la barbería", { maxLength: 60 })}
+        {field("shopName", "Nombre del salón", { maxLength: 60 })}
+        <label>Tipo de negocio<select value={String(form.businessType ?? "salon")} onChange={(e) => setForm({ ...form, businessType: e.target.value })}>{BUSINESSES.map((b) => <option key={b.id} value={b.id}>{b.name} · {b.detail}</option>)}</select></label>
         {field("tagline", "Frase de portada", { maxLength: 120 })}
         <div className="pk-two">{field("city", "Ciudad", { maxLength: 60 })}{field("address", "Dirección", { maxLength: 160, placeholder: "Calle 123" })}</div>
         <label>Coordenadas del local <span className="pk-muted">(opcional)</span><input value={coords} maxLength={60} inputMode="decimal" onChange={(e) => setCoords(e.target.value)} placeholder="-37.4697, -72.3537" /></label>
         <p className="pk-hint">En Google Maps mantén presionado tu local y copia los números que aparecen. Sirven para que la tarjeta de sellos de Google Wallet pueda aparecer cuando el cliente pasa cerca (Google decide si y cuándo la muestra).</p>
-        <div className="pk-two">{field("whatsapp", "WhatsApp de la barbería", { maxLength: 30, inputMode: "tel", type: "tel", placeholder: "+56 9 1234 5678", required: true })}{field("instagram", "Instagram (sin @)", { maxLength: 60 })}</div>
+        <div className="pk-two">{field("whatsapp", "WhatsApp del salón", { maxLength: 30, inputMode: "tel", type: "tel", placeholder: "+56 9 1234 5678", required: true })}{field("instagram", "Instagram (sin @)", { maxLength: 60 })}</div>
         <p className="pk-hint">Los botones de WhatsApp de tu página abren este número (celular chileno, +56 9…).</p>
-        {field("ownerEmail", "Correo del dueño (para el código de ingreso)", { maxLength: 160, type: "email" })}
+        {field("ownerEmail", "Correo de la dueña (para el código de ingreso)", { maxLength: 160, type: "email" })}
         <div className="pk-two">
           <label>Horas cada<select value={form.slotStep} onChange={(e) => setForm({ ...form, slotStep: Number(e.target.value) })}>{[10, 15, 20, 30, 45, 60].map((m) => <option key={m} value={m}>{m} min</option>)}</select></label>
           <label>Reservas hasta (días)<input inputMode="numeric" value={String(form.bookingDays)} onChange={(e) => setForm({ ...form, bookingDays: Number(e.target.value.replace(/\D/g, "")) || 0 })} /></label>
         </div>
         {error && <p className="pk-error">{error}</p>}
-        <button type="button" className="pk-btn wide" disabled={busy} onClick={async () => { const whatsapp = toChileMobile(form.whatsapp); if (!whatsapp) { setError(form.whatsapp.trim() ? "Revisa el WhatsApp de la barbería: debe ser un celular chileno (ej: +56 9 4426 8291)." : "Escribe el WhatsApp de la barbería (ej: +56 9 4426 8291)."); return; } const parts = coords.trim() ? coords.split(/[,;\s]+/).filter(Boolean) : ["", ""]; if (parts.length !== 2) { setError("Revisa las coordenadas: dos números separados por coma (ej: -37.4697, -72.3537)."); return; } setForm((f) => ({ ...f, whatsapp })); setBusy(true); setError(""); try { await act({ action: "saveSettings", ...form, whatsapp, lat: parts[0], lng: parts[1] }, "Datos guardados"); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar."); } setBusy(false); }}>Guardar datos</button>
+        <button type="button" className="pk-btn wide" disabled={busy} onClick={async () => { const whatsapp = toChileMobile(form.whatsapp); if (!whatsapp) { setError(form.whatsapp.trim() ? "Revisa el WhatsApp del salón: debe ser un celular chileno (ej: +56 9 4426 8291)." : "Escribe el WhatsApp del salón (ej: +56 9 4426 8291)."); return; } const parts = coords.trim() ? coords.split(/[,;\s]+/).filter(Boolean) : ["", ""]; if (parts.length !== 2) { setError("Revisa las coordenadas: dos números separados por coma (ej: -37.4697, -72.3537)."); return; } setForm((f) => ({ ...f, whatsapp })); setBusy(true); setError(""); try { await act({ action: "saveSettings", ...form, whatsapp, lat: parts[0], lng: parts[1] }, "Datos guardados"); } catch (e) { setError(e instanceof Error ? e.message : "No se pudo guardar."); } setBusy(false); }}>Guardar datos</button>
       </div>
       <h3 className="pk-sub" id="logo">Logo</h3>
       <LogoSettings shopName={s.shopName} logo={data.look?.logo ?? ""} onChanged={refresh} say={say} />
@@ -600,7 +613,7 @@ function ShopTab({ data, act, safe, link, onDeleted, refresh, say }: { data: Dat
       <StampsSettings every={s.stampsEvery} act={act} wallet={Boolean(data.walletReady)} />
       <h3 className="pk-sub">Abono al reservar <span className="pk-muted">(opcional)</span></h3>
       <DepositSettings info={data.deposit} act={act} samplePrice={data.services.find((x) => x.active)?.price ?? 10000} />
-      <h3 className="pk-sub">Cierres de la barbería (feriados, vacaciones)</h3>
+      <h3 className="pk-sub">Cierres del salón (feriados, vacaciones)</h3>
       <div className="pk-card">
         <BlocksEditor blocks={data.blocks.filter((b) => b.barberId === null)} today={data.today} label="Sin cierres." onAdd={(b) => act({ action: "addBlock", barberId: null, ...b }, "Cierre agregado")} onDelete={(id) => act({ action: "deleteBlock", id }, "Cierre quitado")} />
       </div>
@@ -614,11 +627,11 @@ function ShopTab({ data, act, safe, link, onDeleted, refresh, say }: { data: Dat
       </div>
       {!s.exempt && (
         <>
-          <h3 className="pk-sub">Borrar mi barbería</h3>
+          <h3 className="pk-sub">Borrar mi salón</h3>
           <div className="pk-card">
-            <p className="pk-hint">Se borran para siempre tus barberos, servicios, fotos y reservas. Si tienes una suscripción activa, cancélala primero en «Plan y pago». Para confirmar escribe <b>{s.slug}</b>.</p>
+            <p className="pk-hint">Se borran para siempre tus profesionales, servicios, fotos y reservas. Si tienes una suscripción activa, cancélala primero en «Plan y pago». Para confirmar escribe <b>{s.slug}</b>.</p>
             <label>Escribe {s.slug}<input value={confirmSlug} onChange={(e) => setConfirmSlug(e.target.value.trim())} autoComplete="off" /></label>
-            <button type="button" className="pk-btn ghost danger" disabled={confirmSlug !== s.slug} onClick={() => { if (!confirm("¿Borrar tu barbería y todos sus datos? No se puede deshacer.")) return; setDeleteError(""); api("/api/admin", { action: "deleteShop", confirm: confirmSlug }).then(() => { window.location.href = "/"; }).catch((e) => setDeleteError(e instanceof Error ? e.message : "No se pudo borrar.")); }}><Trash2 size={16} /> Borrar mi barbería</button>
+            <button type="button" className="pk-btn ghost danger" disabled={confirmSlug !== s.slug} onClick={() => { if (!confirm("¿Borrar tu salón y todos sus datos? No se puede deshacer.")) return; setDeleteError(""); api("/api/admin", { action: "deleteShop", confirm: confirmSlug }).then(() => { window.location.href = "/"; }).catch((e) => setDeleteError(e instanceof Error ? e.message : "No se pudo borrar.")); }}><Trash2 size={16} /> Borrar mi salón</button>
             {deleteError && <p className="pk-error">{deleteError}</p>}
           </div>
         </>
@@ -665,7 +678,7 @@ function WhatsAppCard({ wa, act }: { wa: WaStatus | null; act: (b: Record<string
             <button type="button" className="pk-btn small ghost" onClick={() => void copy("token", wa.verifyToken)}>{copied === "token" ? "Copiado" : "Copiar"}</button></div>
         ) : <div className="pk-wa-copy"><code>sin configurar</code></div>}
       </div>
-      <label>Saludo (usa {"{nombre}"} y {"{barberia}"}; *texto* va en negrita)
+      <label>Saludo (usa {"{nombre}"} y {"{salon}"}; *texto* va en negrita)
         <textarea className="pk-textarea" rows={5} maxLength={900} value={greeting} onChange={(e) => setGreeting(e.target.value)} />
       </label>
       <div className="pk-wa-actions">

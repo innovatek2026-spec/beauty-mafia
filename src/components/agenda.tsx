@@ -1,7 +1,7 @@
 "use client";
 
 // Calendar-style agenda (like a calendar app's day view): hours down the left, bookings as blocks.
-// Used by the barber app (/barbero, first tab) and the owner panel (columns per barber).
+// Used by the barber app (/profesional, first tab) and the owner panel (columns per barber).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarClock, ChevronLeft, ChevronRight, Phone, UserRound, X } from "lucide-react";
 import type { Block, Booking, Schedule } from "@/lib/types";

@@ -22,7 +22,7 @@ function codeMail(purpose: string, code: string, shopName: string) {
     case "reset":
       return { subject: `${code} es tu código para crear una nueva contraseña`, text: `Pediste cambiar la contraseña del panel de ${shopName}. Tu código es:\n\n${code}${tail}` };
     case "barber-reset":
-      return { subject: `${code} es tu código para crear una nueva contraseña`, text: `Pediste cambiar tu contraseña de la app de barberos de ${shopName}. Tu código es:\n\n${code}${tail}` };
+      return { subject: `${code} es tu código para crear una nueva contraseña`, text: `Pediste cambiar tu contraseña de la app de profesionales de ${shopName}. Tu código es:\n\n${code}${tail}` };
     default:
       return { subject: `${code} es tu código para entrar a ${shopName}`, text: `Tu código para entrar al panel de ${shopName} es:\n\n${code}${tail}` };
   }

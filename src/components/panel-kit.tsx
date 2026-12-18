@@ -1,6 +1,6 @@
 "use client";
 
-// Pieces shared by the owner panel (/admin) and the barber portal (/barbero).
+// Pieces shared by the owner panel (/admin) and the barber portal (/profesional).
 import { useState } from "react";
 import { CheckCircle2, Download, Plus, Send, Trash2 } from "lucide-react";
 import { cardPath, cardUrl, openLink, preloadCard, shareCard } from "@/lib/share-card";
@@ -201,7 +201,7 @@ export function BookingList({ bookings, onStatus, onDelete, onConfirm, onClient,
                 {b.rsvp === "cancelo" && b.status === "cancelada" && <em className="pk-pending">Canceló el cliente desde su enlace</em>}
                 {b.status === "pendiente_pago" && <em className="pk-pending">Esperando abono de {price(b.depositAmount ?? 0)} · se libera sola si no paga en 15 min</em>}
                 {(b.depositStatus === "paid" || b.depositStatus === "paid_late") && <em className="pk-wa-ok">💳 Abono pagado {price(b.depositAmount ?? 0)}{b.depositStatus === "paid_late" ? " (llegó tarde: revisar)" : ""}</em>}
-                {b.status === "confirmada" && b.phone && rewards.includes(b.phone) && <em className="pk-gift">🎁 Este corte es gratis (sellos)</em>}
+                {b.status === "confirmada" && b.phone && rewards.includes(b.phone) && <em className="pk-gift">🎁 Este servicio es gratis (sellos)</em>}
                 {b.status === "realizada" && (b.payMethod
                   ? <em className="pk-paid">{b.freeReward ? "🎁 Gratis (sellos) · " : ""}Pagó {price(b.charged ?? b.price)} en {PAY[b.payMethod]}{b.tip ? ` · propina ${price(b.tip)}` : ""}{b.productsTotal ? ` · productos ${price(b.productsTotal)}` : ""}</em>
                   : <em className="pk-muted pk-paid">Sin pago registrado</em>)}

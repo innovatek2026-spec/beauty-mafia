@@ -77,7 +77,7 @@ async function call(method: "GET" | "POST" | "PUT" | "PATCH", path: string, body
 
 // ——— ids (no phone or name in them) ———
 export const classIdFor = (shopId: number) => `${issuerId()}.${prefix()}_shop_${shopId}`;
-function salt() { return env("GOOGLE_WALLET_ID_SALT") || env("SESSION_SECRET") || "barber-mafia-wallet"; }
+function salt() { return env("GOOGLE_WALLET_ID_SALT") || env("SESSION_SECRET") || "beauty-mafia-wallet"; }
 /** Stable per shop + client phone, a keyed hash: the phone can't be read back or guessed from the id. */
 export const objectIdFor = (shopId: number, phone: string) =>
   `${issuerId()}.${prefix()}_s${shopId}_c${createHmac("sha256", salt()).update(`${shopId}|${phone}`).digest("hex").slice(0, 24)}`;
@@ -88,10 +88,10 @@ export const objectIdFor = (shopId: number, phone: string) =>
  * Vercel preview, else SITE_URL.
  */
 export const publicSite = () =>
-  (env("GOOGLE_WALLET_PUBLIC_URL") || (env("VERCEL_ENV") === "preview" && env("VERCEL_URL") ? `https://${env("VERCEL_URL")}` : "") || env("SITE_URL") || "https://barber-mafia.vercel.app").replace(/\/$/, "");
+  (env("GOOGLE_WALLET_PUBLIC_URL") || (env("VERCEL_ENV") === "preview" && env("VERCEL_URL") ? `https://${env("VERCEL_URL")}` : "") || env("SITE_URL") || "https://beauty-mafia-saas.vercel.app").replace(/\/$/, "");
 
 // ——— what the pass shows ———
-const DARK = "#121826"; // the booking pages' background (the original theme)
+const DARK = "#2a1a20"; // the booking pages' background (the original theme)
 /** The shop's look on the pass: its own colours and logo when it set them, else the original orange + app icon. */
 export function heroShop(shop: Settings): HeroShop {
   const theme = resolveTheme({ preset: shop.themePreset, accent: shop.themeAccent, bg: shop.themeBg });
@@ -100,22 +100,22 @@ export function heroShop(shop: Settings): HeroShop {
 type Stamps = { every: number; count: number; due: boolean };
 function progressText(s: Stamps) {
   const filled = Math.min(s.count, s.every);
-  return s.due ? `¡${s.every} de ${s.every}! Tu próximo corte es gratis` : `${filled} de ${s.every} para tu corte gratis`;
+  return s.due ? `¡${s.every} de ${s.every}! Tu próximo servicio es gratis` : `${filled} de ${s.every} para tu servicio gratis`;
 }
 function pointsFields(s: Stamps) {
   const filled = Math.min(s.count, s.every);
   const left = Math.max(0, s.every - s.count);
   return {
     loyaltyPoints: { label: "Sellos", balance: { int: filled } },
-    secondaryLoyaltyPoints: { label: s.due ? "Corte gratis" : "Te faltan", balance: { string: s.due ? "¡Listo!" : `${left} ${left === 1 ? "corte" : "cortes"}` } },
-    textModulesData: [{ id: "progreso", header: "Tarjeta de sellos", body: progressText(s) }, { id: "regla", header: "Cómo funciona", body: `Cada ${s.every} cortes, 1 gratis. Se suma un sello cada vez que tu barbero marca tu corte como realizado.` }],
+    secondaryLoyaltyPoints: { label: s.due ? "Servicio gratis" : "Te faltan", balance: { string: s.due ? "¡Listo!" : `${left} ${left === 1 ? "servicio" : "servicios"}` } },
+    textModulesData: [{ id: "progreso", header: "Tarjeta de sellos", body: progressText(s) }, { id: "regla", header: "Cómo funciona", body: `Cada ${s.every} servicios, 1 gratis. Se suma un sello cada vez que tu profesional marca tu servicio como realizado.` }],
   };
 }
 
 /** The stamp card banner (heroImage): a signed, versioned image url of this exact state (see wallet-hero.tsx). */
 function heroField(shop: Settings, s: Stamps, site: string) {
   const filled = Math.min(s.count, s.every);
-  const text = filled >= s.every ? `¡Corte gratis listo! ${s.every} de ${s.every} sellos` : `${filled} de ${s.every} sellos · tu próximo corte gratis`;
+  const text = filled >= s.every ? `¡Servicio gratis listo! ${s.every} de ${s.every} sellos` : `${filled} de ${s.every} sellos · tu próximo servicio gratis`;
   return { heroImage: {
     sourceUri: { uri: `${site.replace(/\/$/, "")}${heroPath(heroShop(shop), { filled, every: s.every })}` },
     contentDescription: { defaultValue: { language: "es-419", value: `${text} · ${shop.shopName}`.slice(0, 120) } },
@@ -198,7 +198,7 @@ export async function ensureObject(shop: Settings, phone: string, firstName: str
 }
 
 /**
- * After Admin › Barbería saves a new name or coordinates: re-sends the shop's class right away (only when it
+ * After Admin › Salón saves a new name or coordinates: re-sends the shop's class right away (only when it
  * changed; ensureClass compares its signature) so passes show the new name / merchantLocations without waiting
  * for the next save link. Best effort: never throws, never fails the save.
  */
@@ -233,7 +233,7 @@ export async function walletLinkFor(shop: Settings, phone: string, firstName: st
 
 /**
  * After a Realizada / free cut / undo: updates the client's pass (only when the client has one) with the
- * stamps now, and once per full card adds a "¡Tu próximo corte es gratis!" message that notifies the phone.
+ * stamps now, and once per full card adds a "¡Tu próximo servicio es gratis!" message that notifies the phone.
  * Google limits notifying messages (about 3 per pass per 24 h), so only one per full card (notified_cycle).
  * Never throws.
  */
@@ -269,7 +269,7 @@ export async function syncWalletForClient(shopId: number, phone: string) {
     if (claimed.length) {
       try {
         await call("POST", `/loyaltyObject/${encodeURIComponent(objectId)}/addMessage`, { message: {
-          id: `full_${cycle}_${Date.now().toString(36)}`, header: "¡Tarjeta completa! 🎉", body: `Tu próximo corte en ${shop.shopName} es gratis. Reserva cuando quieras.`.slice(0, 200), messageType: "TEXT_AND_NOTIFY",
+          id: `full_${cycle}_${Date.now().toString(36)}`, header: "¡Tarjeta completa! 🎉", body: `Tu próximo servicio en ${shop.shopName} es gratis. Reserva cuando quieras.`.slice(0, 200), messageType: "TEXT_AND_NOTIFY",
         } });
         notified = true;
       } catch (error) {
@@ -360,7 +360,7 @@ export async function sendWalletNotice(shop: Settings, phoneInput: unknown, mess
   if (claim === null) return { failStatus: 429, error: "Ya avisaste hoy a este cliente. Puedes volver a avisarle 24 horas después del último aviso, o escribirle por WhatsApp." };
   try {
     await call("POST", `/loyaltyObject/${encodeURIComponent(objectId)}/addMessage`, { message: {
-      id: `aviso_${claim}`, header: shop.shopName.slice(0, 60) || "Tu barbería", body: message, messageType: "TEXT_AND_NOTIFY",
+      id: `aviso_${claim}`, header: shop.shopName.slice(0, 60) || "Tu salón", body: message, messageType: "TEXT_AND_NOTIFY",
     } });
   } catch (error) {
     const status = error instanceof WalletError ? error.status : 0;

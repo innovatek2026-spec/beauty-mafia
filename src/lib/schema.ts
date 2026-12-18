@@ -1,12 +1,12 @@
 import type { PoolClient } from "pg";
 
-// The multi-tenant platform's tables, in their own schema so the old single-shop app (public.bm_*) is
-// never touched. On the first run the old shop (public.bm_settings + its barbers, services, blocks,
-// bookings and images) is copied in as shop 1, slug "barber-mafia", exempt from billing. Everything here is
-// idempotent: it runs once per server instance, under an advisory lock.
-export const SCHEMA = "bm_saas";
+// Beauty Mafia's multi-tenant tables, in their own Postgres schema (bty_saas). The database is shared with Barber
+// Mafia (schema bm_saas and the old public.bm_* tables), which this code never reads or writes. On the first run it
+// creates shop 1, the demo salon (slug beauty-mafia-demo, exempt from billing); scripts/seed-demo.mjs fills its
+// professionals, services and photos. Everything here is idempotent: it runs once per server instance, under an advisory lock.
+export const SCHEMA = "bty_saas";
 export const DEMO_SHOP_ID = 1;
-export const DEMO_SLUG = "barber-mafia";
+export const DEMO_SLUG = "beauty-mafia-demo";
 /** Bump when TABLES changes: instances skip the whole migration while the database already has this version. */
 export const SCHEMA_VERSION = 10;
 /** New rows start above this id, so ids copied from the old app never collide with platform rows. */
@@ -236,7 +236,7 @@ alter table bm_bookings add column if not exists charged int;
 alter table bm_bookings add column if not exists tip int not null default 0;
 alter table bm_bookings add column if not exists commission_pct int;
 alter table bm_bookings add column if not exists done_at timestamptz;
--- v4: tarjeta de sellos ("cada N cortes, 1 gratis"; 0 = off). free_reward = this visit was the free one.
+-- v4: tarjeta de sellos ("cada N servicios, 1 gratis"; 0 = off). free_reward = this visit was the free one.
 alter table bm_shops add column if not exists stamps_every int not null default 0;
 alter table bm_bookings add column if not exists free_reward boolean not null default false;
 -- v4: abono al reservar, paid with Mercado Pago straight into the shop's own account (token AES-GCM, lib/secret-box).
@@ -363,14 +363,14 @@ create index if not exists bm_stamp_codes_phone on bm_stamp_codes (client_phone,
 -- v8: clip de referencia per service (biblioteca de clips, static files in public/clips). null = automatic by the
 -- service name (src/lib/clips.ts defaultClipFor), 'none' = no clip (the photo shows), otherwise a library clip id.
 alter table bm_services add column if not exists clip text;
--- v9: colores y logo por barbería (all null = the original orange look and the scissors/initials badge).
+-- v9: colores y logo por salón (all null = the original orange look and the scissors/initials badge).
 -- theme_preset = a palette id (src/lib/theme.ts), theme_accent/theme_bg = "#rrggbb" (checked for contrast on save),
 -- logo_id = a square 512 px WEBP in bm_images (made by /api/admin/logo).
 alter table bm_shops add column if not exists theme_preset text;
 alter table bm_shops add column if not exists theme_accent text;
 alter table bm_shops add column if not exists theme_bg text;
 alter table bm_shops add column if not exists logo_id bigint references bm_images(id) on delete set null;
--- v10: the platform owner's phones (Barber Mafia Admin app) for the "Nueva barbería" push. Registered only from a
+-- v10: the platform owner's phones (Beauty Mafia Admin app) for the "Nuevo salón" push. Registered only from a
 -- super-admin session (/api/super); email = the super-admin email at registration time.
 create table if not exists bm_super_devices (
   id serial primary key,
@@ -392,69 +392,17 @@ create table if not exists bm_admin_log (
   shop_name text not null default '',
   detail jsonb not null default '{}'::jsonb
 );
-create index if not exists bm_admin_log_at on bm_admin_log (at desc)
+create index if not exists bm_admin_log_at on bm_admin_log (at desc);
+-- Beauty Mafia: kind of business chosen at sign-up (src/lib/business.ts), shapes the default services and copy.
+alter table bm_shops add column if not exists business_type text not null default 'salon'
 `;
 
 const RLS = ["bm_shops", "bm_images", "bm_barbers", "bm_services", "bm_blocks", "bm_bookings", "bm_codes", "bm_wa_chats", "bm_wa_events", "bm_subscriptions", "bm_payments", "bm_barber_devices", "bm_client_notes", "bm_auth_failures", "bm_products", "bm_sales", "bm_wallet_passes", "bm_wallet_notices", "bm_stamp_codes", "bm_super_devices", "bm_admin_log"];
 
-async function legacyExists(client: PoolClient) {
-  const { rows } = await client.query("select to_regclass('public.bm_settings') is not null as ok");
-  return Boolean(rows[0]?.ok);
-}
-
-/** Copies the old single-shop app into shop 1 (ids kept, so card links /api/card/<code> keep working). */
-async function copyLegacyShop(client: PoolClient) {
-  if (await legacyExists(client)) {
-    await client.query(`
-      insert into bm_shops (id, slug, shop_name, tagline, city, address, whatsapp, instagram, owner_email, owner_password, slot_step, booking_days, wa_enabled, wa_greeting, plan_status, exempt)
-      select 1, '${DEMO_SLUG}', s.shop_name, s.tagline, s.city, s.address, s.whatsapp, s.instagram, s.owner_email, s.owner_password, s.slot_step, s.booking_days,
-             coalesce((to_jsonb(s)->>'wa_enabled')::boolean, true), coalesce(to_jsonb(s)->>'wa_greeting', ''), 'active', true
-      from public.bm_settings s where s.id = 1
-      on conflict (id) do nothing`);
-  }
-  await client.query(`insert into bm_shops (id, slug, shop_name, city, owner_email, plan_status, exempt)
-    values (1, '${DEMO_SLUG}', 'Barber Mafia', 'Los Ángeles', 'cristian.chavarria26@gmail.com', 'active', true) on conflict (id) do nothing`);
-  if (await legacyExists(client)) await copyLegacyData(client);
-}
-
-/** Shop 1's barbers, services, blocks, bookings and images from public.bm_* (only rows not copied yet). */
-export async function copyLegacyData(client: PoolClient) {
-  const exists = async (table: string) => Boolean((await client.query(`select to_regclass('public.${table}') is not null as ok`)).rows[0]?.ok);
-  if (await exists("bm_images")) {
-    await client.query(`insert into bm_images (id, shop_id, mime, data, created_at)
-      select id, 1, mime, data, created_at from public.bm_images on conflict (id) do nothing`);
-  }
-  if (await exists("bm_barbers")) {
-    await client.query(`insert into bm_barbers (id, shop_id, name, specialty, photo_id, sort, active, deleted, schedule, email, password_hash, created_at)
-      select b.id, 1, b.name, b.specialty, case when exists (select 1 from bm_images i where i.id = b.photo_id) then b.photo_id end, b.sort, b.active, b.deleted, b.schedule,
-             case when b.deleted then null else b.email end, b.password_hash, b.created_at
-      from public.bm_barbers b
-      where not exists (select 1 from bm_barbers x where lower(x.email) = lower(b.email) and x.id <> b.id and not x.deleted and not b.deleted)
-      on conflict (id) do nothing`);
-  }
-  if (await exists("bm_services")) {
-    await client.query(`insert into bm_services (id, shop_id, name, description, price, duration, photo_id, caption, sort, active, deleted, created_at)
-      select s.id, 1, s.name, s.description, s.price, s.duration, case when exists (select 1 from bm_images i where i.id = s.photo_id) then s.photo_id end,
-             coalesce(to_jsonb(s)->>'caption', ''), s.sort, s.active, s.deleted, s.created_at
-      from public.bm_services s on conflict (id) do nothing`);
-  }
-  if (await exists("bm_blocks")) {
-    await client.query(`insert into bm_blocks (id, shop_id, barber_id, start_date, end_date, start_time, end_time, reason, created_at)
-      select k.id, 1, k.barber_id, k.start_date, k.end_date, k.start_time, k.end_time, k.reason, k.created_at
-      from public.bm_blocks k where k.barber_id is null or exists (select 1 from bm_barbers b where b.id = k.barber_id)
-      on conflict (id) do nothing`);
-  }
-  if (await exists("bm_bookings")) {
-    await client.query(`insert into bm_bookings (id, shop_id, barber_id, service_id, barber_name, service_name, price, duration, day, start_min, end_min, client_name, client_phone, client_email, status, code, wa_confirmed_at, created_at, stamp_ok, stamp_check)
-      select k.id, 1, k.barber_id, case when exists (select 1 from bm_services s where s.id = k.service_id) then k.service_id end, k.barber_name, k.service_name, k.price, k.duration, k.day, k.start_min, k.end_min,
-             k.client_name, k.client_phone, k.client_email, k.status,
-             coalesce(to_jsonb(k)->>'code', substr(replace(gen_random_uuid()::text, '-', ''), 1, 20)),
-             (to_jsonb(k)->>'wa_confirmed_at')::timestamptz, k.created_at, k.status = 'realizada', case when k.status = 'realizada' then 'anterior' end
-      from public.bm_bookings k
-      where exists (select 1 from bm_barbers b where b.id = k.barber_id)
-        and not exists (select 1 from bm_bookings x where x.code = to_jsonb(k)->>'code')
-      on conflict do nothing`);
-  }
+/** Shop 1: the platform's demo salon (exempt). Its professionals, services and photos come from scripts/seed-demo.mjs. */
+async function createDemoShop(client: PoolClient) {
+  await client.query(`insert into bm_shops (id, slug, shop_name, tagline, city, owner_email, plan_status, exempt, business_type)
+    values (1, '${DEMO_SLUG}', 'Beauty Mafia Studio', 'Uñas, pestañas y cejas en Los Ángeles', 'Los Ángeles', 'cristian.chavarria26@gmail.com', 'active', true, 'salon') on conflict (id) do nothing`);
 }
 
 async function bumpSequences(client: PoolClient) {
@@ -481,7 +429,7 @@ export async function migrate(client: PoolClient) {
   }
   await client.query("begin");
   try {
-    await client.query("select pg_advisory_xact_lock(7270016)");
+    await client.query("select pg_advisory_xact_lock(7270117)");
     await client.query("create extension if not exists btree_gist");
     await client.query(`create schema if not exists ${SCHEMA}`);
     await client.query(`set local search_path to ${SCHEMA}, public, extensions`);
@@ -489,7 +437,7 @@ export async function migrate(client: PoolClient) {
     for (const statement of TABLES.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean)) await client.query(statement);
     const { rows } = await client.query("select 1 from bm_shops where id = 1");
     if (!rows.length) {
-      await copyLegacyShop(client);
+      await createDemoShop(client);
       await bumpSequences(client);
     }
     await client.query("update bm_shops set email_verified_at = now() where exempt and email_verified_at is null");
@@ -505,38 +453,7 @@ export async function migrate(client: PoolClient) {
   }
 }
 
-/**
- * Before the platform replaces the old app in production: shop 1 gets again what the old app holds now
- * (bookings made there since the first copy, edited barbers/services/settings). Super-admin only.
- */
-export async function resyncLegacyShop(client: PoolClient) {
-  if (!(await legacyExists(client))) return { ok: false as const, error: "No hay datos de la app anterior." };
-  await client.query("begin");
-  try {
-    await client.query(`set local search_path to ${SCHEMA}, public, extensions`);
-    await copyLegacyData(client); // new images, barbers and services first, so the updates below can point at them
-    await client.query(`update bm_shops t set shop_name = s.shop_name, tagline = s.tagline, city = s.city, address = s.address, whatsapp = s.whatsapp, instagram = s.instagram,
-        owner_email = s.owner_email, owner_password = coalesce(s.owner_password, t.owner_password), slot_step = s.slot_step, booking_days = s.booking_days, updated_at = now()
-      from public.bm_settings s where s.id = 1 and t.id = 1`);
-    // Rows of shop 1 that came from the old app (ids under the floor) are replaced by its current copy.
-    await client.query(`delete from bm_bookings where shop_id = 1 and id < ${ID_FLOOR}`);
-    await client.query(`delete from bm_blocks where shop_id = 1 and id < ${ID_FLOOR}`);
-    // A barber login or photo set on the platform (e.g. the demo barber's access, the cleaned photo) is kept
-    // when the old app has none of its own.
-    await client.query(`update bm_barbers t set name = b.name, specialty = b.specialty,
-        photo_id = case when t.photo_id >= ${ID_FLOOR} then t.photo_id else coalesce(b.photo_id, t.photo_id) end,
-        sort = b.sort, active = b.active, deleted = b.deleted, schedule = b.schedule,
-        email = case when b.deleted then null else coalesce(nullif(b.email, ''), t.email) end,
-        password_hash = case when nullif(b.email, '') is null then t.password_hash else coalesce(b.password_hash, t.password_hash) end
-      from public.bm_barbers b where t.id = b.id and t.shop_id = 1`);
-    await client.query(`update bm_services t set name = s.name, description = s.description, price = s.price, duration = s.duration, photo_id = s.photo_id, sort = s.sort, active = s.active, deleted = s.deleted
-      from public.bm_services s where t.id = s.id and t.shop_id = 1`);
-    await copyLegacyData(client);
-    await bumpSequences(client);
-    await client.query("commit");
-    return { ok: true as const };
-  } catch (error) {
-    await client.query("rollback").catch(() => undefined);
-    throw error;
-  }
+/** Barber Mafia's "copy shop 1 from the old app" does not apply here: Beauty Mafia never had a single-shop app. */
+export async function resyncLegacyShop(_client: PoolClient) {
+  return { ok: false as const, error: "Beauty Mafia no tiene una app anterior que copiar." };
 }

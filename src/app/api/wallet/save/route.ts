@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // staff's client card ("Enviar por WhatsApp" sends this short link, not the long JWT).
 function page(status: number, message: string, back = "/") {
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Google Wallet</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#121826;color:#fff;font:16px/1.5 system-ui,sans-serif;padding:24px;text-align:center}a{color:#ff6a13}</style></head>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fbeef0;color:#2a1a20;font:16px/1.5 system-ui,sans-serif;padding:24px;text-align:center}a{color:#e9a1b8}</style></head>
 <body><main><p>${message}</p><p><a href="${back}">Volver</a></p></main></body></html>`;
   return new NextResponse(html, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   if (!row) return page(404, "Este enlace no es válido.");
   const shop = await getShop(Number(row.shop_id));
   const back = `/cita/${token}`;
-  if (!shop || !walletOffered(shop)) return page(404, "Esta barbería no tiene tarjeta de sellos en Google Wallet.", back);
+  if (!shop || !walletOffered(shop)) return page(404, "Este salón no tiene tarjeta de sellos en Google Wallet.", back);
   if (!row.client_phone) return page(404, "Para guardar tu tarjeta de sellos, la reserva necesita tu celular.", back);
   const site = `${request.headers.get("x-forwarded-proto") ?? url.protocol.replace(":", "")}://${request.headers.get("x-forwarded-host") ?? url.host}`;
   const first = String(row.client_name).replace(/^\(.*?\)\s*/, "").trim().split(/\s+/)[0] ?? "";

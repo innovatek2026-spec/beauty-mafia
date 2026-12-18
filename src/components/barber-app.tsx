@@ -50,7 +50,7 @@ function Login({ onDone }: { onDone: () => void }) {
         if (step === "forgot") void run(async () => { const r = await api<{ emailHint: string }>("/api/barber/auth", { action: "forgot", email }); setHint(r.emailHint); setCode(""); setPassword(""); setStep("reset"); });
         else void run(async () => { const r = await api<{ token?: string }>("/api/barber/auth", { action: "reset", email, code, password, app: appMode() }); if (r.token) storeAppToken(r.token); onDone(); });
       }}>
-        <p className="pk-kicker">APP DEL BARBERO</p>
+        <p className="pk-kicker">APP DE LA PROFESIONAL</p>
         <h1 className="pk-title">NUEVA CONTRASEÑA</h1>
         {step === "forgot" ? (<>
           <p className="pk-hint">Escribe el correo con el que entras a la app. Te enviamos un código para crear una contraseña nueva.</p>
@@ -78,13 +78,13 @@ function Login({ onDone }: { onDone: () => void }) {
         } catch (err) { setError(err instanceof Error ? err.message : "No pudimos entrar."); }
         setBusy(false);
       }}>
-        <p className="pk-kicker">APP DEL BARBERO</p>
+        <p className="pk-kicker">APP DE LA PROFESIONAL</p>
         <h1 className="pk-title">MI AGENDA</h1>
         <label>Correo<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label>Contraseña<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         <button className="pk-btn wide" disabled={busy}>Entrar</button>
         <button type="button" className="pk-link" onClick={() => { setError(""); setStep("forgot"); }}>¿Olvidaste tu contraseña?</button>
-        <p className="pk-hint">Tu acceso lo crea el dueño de la barbería en su panel (Barberos › Acceso del barbero).</p>
+        <p className="pk-hint">Tu acceso lo crea la dueña del salón en su panel (Profesionales › Acceso de la profesional).</p>
         {error && <p className="pk-error">{error}</p>}
         {appMode() ? <button type="button" className="pk-link" onClick={() => tellApp({ type: "openSettings" })}>Ajustes de la app</button> : <Link href="/" className="pk-back">← Volver</Link>}
       </form>
@@ -148,7 +148,7 @@ function Portal({ onLogout }: { onLogout: () => void }) {
           <button type="button" className="pk-icon" aria-label="Cerrar sesión" onClick={() => void api("/api/barber/auth", { action: "logout" }).finally(onLogout)}><LogOut size={18} /></button>
         </div>
       </header>
-      {data.suspended && <div className="pk-banner danger"><strong>La barbería tiene el plan suspendido.</strong> Puedes ver tu agenda, pero los cambios están bloqueados hasta que el dueño elija un plan.</div>}
+      {data.suspended && <div className="pk-banner danger"><strong>El salón tiene el plan suspendido.</strong> Puedes ver tu agenda, pero los cambios están bloqueados hasta que la dueña elija un plan.</div>}
       <nav className="pk-tabs">
         <button type="button" className={tab === "agenda" ? "active" : ""} onClick={() => setTab("agenda")}>Agenda</button>
         <button type="button" className={tab === "lista" ? "active" : ""} onClick={() => setTab("lista")}>Lista{pending ? ` (${pending})` : ""}</button>
@@ -222,10 +222,10 @@ function Profile({ data, act, say }: { data: Data; act: (body: Record<string, un
         </div>
         <p className="pk-hint">Ideal: foto recortada (PNG sin fondo), de la cintura hacia arriba. Es la que ven tus clientes al reservar y en su tarjeta.</p>
         <label>Nombre<input value={form.name} maxLength={60} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-        <label>Especialidad<input value={form.specialty} maxLength={60} onChange={(e) => setForm({ ...form, specialty: e.target.value })} placeholder="Ej: Fades y barba" /></label>
+        <label>Especialidad<input value={form.specialty} maxLength={60} onChange={(e) => setForm({ ...form, specialty: e.target.value })} placeholder="Ej: Uñas acrílicas y nail art" /></label>
         <label>Mi WhatsApp <span className="pk-muted">(opcional)</span><input name="phone" type="tel" inputMode="tel" value={form.phone} maxLength={30} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+56 9 1234 5678" /></label>
         <p className="pk-hint">Las confirmaciones salen de tu propio WhatsApp: al tocar «Confirmar por WhatsApp» se abre el chat del cliente con el mensaje listo.</p>
-        <label>Sobre mí<textarea className="pk-textarea" rows={3} value={form.bio} maxLength={280} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="Ej: 8 años de experiencia, especialista en degradados" /></label>
+        <label>Sobre mí<textarea className="pk-textarea" rows={3} value={form.bio} maxLength={280} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="Ej: 8 años de experiencia, especialista en uñas acrílicas y diseños." /></label>
         {error && <p className="pk-error">{error}</p>}
         <button type="button" className="pk-btn wide" disabled={busy} onClick={() => { const phone = form.phone.trim() ? toChileMobile(form.phone) : ""; if (phone === null) { setError("Revisa tu WhatsApp: debe ser un celular chileno (ej: +56 9 1234 5678)."); return; } setError(""); setForm((f) => ({ ...f, phone })); act({ action: "saveProfile", name: form.name, specialty: form.specialty, bio: form.bio, phone, photoId: form.photoId }, "Perfil guardado").catch((e) => setError(e instanceof Error ? e.message : "No se pudo guardar.")); }}>Guardar perfil</button>
       </div>

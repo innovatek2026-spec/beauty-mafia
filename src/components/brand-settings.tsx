@@ -1,6 +1,6 @@
 "use client";
 
-// Admin › Barbería: "Colores" (palettes + own colours with an automatic contrast check and a live preview) and
+// Admin › Salón: "Colores" (palettes + own colours with an automatic contrast check and a live preview) and
 // "Logo" (pick from the gallery or camera, frame it in the circle, saved as a 512 px square).
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { ArrowRight, Camera, Check, ImagePlus, RotateCcw, Trash2, Wand2 } from "lucide-react";
@@ -81,7 +81,7 @@ export function ThemeSettings({ shopName, logo, saved, act }: { shopName: string
       {error && <p className="pk-error">{error}</p>}
       <div className="bs-actions">
         <button type="button" className="pk-btn wide" disabled={busy || !check.ok || !dirty} onClick={() => void save()}>{dirty ? "Guardar colores" : "Colores guardados"}</button>
-        {(!isOriginal || !savedTheme.isDefault) && <button type="button" className="pk-btn ghost" disabled={busy} onClick={() => void save(true)}><RotateCcw size={15} /> Volver al naranja original</button>}
+        {(!isOriginal || !savedTheme.isDefault) && <button type="button" className="pk-btn ghost" disabled={busy} onClick={() => void save(true)}><RotateCcw size={15} /> Volver al rosa y oro original</button>}
       </div>
     </div>
   );
@@ -89,7 +89,7 @@ export function ThemeSettings({ shopName, logo, saved, act }: { shopName: string
 
 /** A small phone-like preview of the booking page with these colours (inline styles: the panel doesn't load the page's CSS). */
 export function ThemePreview({ shopName, logo, accent, bg }: { shopName: string; logo: string; accent: string; bg: string }) {
-  const t = accent === DEFAULT_ACCENT && bg === DEFAULT_BG ? { glow: DEFAULT_ACCENT, glowHi: "#ffb36b", onAccent: "#ffffff" } : resolveTheme({ accent, bg });
+  const t = accent === DEFAULT_ACCENT && bg === DEFAULT_BG ? { glow: "#e9a1b8", glowHi: "#ffe4ec", onAccent: "#ffffff" } : resolveTheme({ accent, bg });
   const okTheme = checkTheme(accent, bg).ok;
   const glow = okTheme ? t.glow : accent;
   const on = okTheme ? t.onAccent : "#ffffff";
@@ -102,9 +102,9 @@ export function ThemePreview({ shopName, logo, accent, bg }: { shopName: string;
     <div className="bs-preview" aria-label="Vista previa de tu página">
       <div className="bs-phone" style={style}>
         <div className="bs-pv-head"><ShopBadge logo={logo} initials={initials(shopName)} name={shopName} size={26} className="bs-pv-badge" /><b>{shopName}</b><small>Reservar</small></div>
-        <p className="bs-pv-kicker">BARBERÍA</p>
+        <p className="bs-pv-kicker">SALÓN</p>
         <p className="bs-pv-title">{(words.length > 1 ? words.slice(0, -1).join(" ") : shopName).toLocaleUpperCase("es-CL")}{words.length > 1 && <em>{words[words.length - 1].toLocaleUpperCase("es-CL")}</em>}</p>
-        <p className="bs-pv-soft">Elige tu barbero, tu servicio y tu hora.</p>
+        <p className="bs-pv-soft">Elige tu profesional, tu servicio y tu hora.</p>
         <div className="bs-pv-slots"><span>10:00</span><span className="on">10:30</span><span>11:00</span></div>
         <div className="bs-pv-cta"><span>Agendar cita</span><ArrowRight size={18} /></div>
       </div>
@@ -184,7 +184,7 @@ export function LogoSettings({ shopName, logo, onChanged, say }: { shopName: str
   }
 
   async function remove() {
-    if (!confirm("¿Quitar el logo? Se mostrarán las iniciales de tu barbería.")) return;
+    if (!confirm("¿Quitar el logo? Se mostrarán las iniciales de tu salón.")) return;
     setBusy(true); setError("");
     try {
       const response = await fetch("/api/admin/logo", { method: "DELETE", headers: authHeader() });

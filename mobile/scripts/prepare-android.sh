@@ -18,7 +18,7 @@ if command -v convert >/dev/null 2>&1; then
   cat > "$RES/values/ic_launcher_background.xml" <<'XML'
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#121826</color>
+    <color name="ic_launcher_background">#f8dfe4</color>
 </resources>
 XML
 else
@@ -53,9 +53,34 @@ XML
 grep -q "default_notification_channel_id" "$MANIFEST" || sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="reservas_venta" />\n    </application>#' "$MANIFEST"
 grep -q "reservas_venta" "$MANIFEST" || { echo "Could not add the default notification channel to $MANIFEST" >&2; exit 1; }
 
-# 6. App version (plugins.BarberMafia.version / versionCode in capacitor.config.json).
-VERSION_NAME=$(node -p "require('./capacitor.config.json').plugins.BarberMafia.version || '1.0'")
-VERSION_CODE=$(node -p "require('./capacitor.config.json').plugins.BarberMafia.versionCode || 1")
+# 6. App version (plugins.BeautyMafia.version / versionCode in capacitor.config.json).
+VERSION_NAME=$(node -p "require('./capacitor.config.json').plugins.BeautyMafia.version || '1.0'")
+VERSION_CODE=$(node -p "require('./capacitor.config.json').plugins.BeautyMafia.versionCode || 1")
 sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/; s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" "$GRADLE"
 grep -n "versionCode\|versionName" "$GRADLE"
+# 7. Stable signing key (CI writes signing/beauty-staff.p12 + BM_KEYSTORE_PASSWORD from the secret
+#    STAFF_SIGNING_JSON or the workflow input signing_url). Without it: the runner's throwaway debug key.
+if [ -f signing/beauty-staff.p12 ] && [ -n "${BM_KEYSTORE_PASSWORD:-}" ]; then
+  cat >> "$GRADLE" <<'GRADLE'
+
+// Beauty Mafia Profesionales: stable key for the debug APK (see scripts/prepare-android.sh, step 7).
+android {
+    signingConfigs {
+        bmStable {
+            storeFile file("../../signing/beauty-staff.p12")
+            storeType "pkcs12"
+            storePassword System.getenv("BM_KEYSTORE_PASSWORD")
+            keyAlias "beautystaff"
+            keyPassword System.getenv("BM_KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.bmStable }
+    }
+}
+GRADLE
+  echo "Signing: stable key (signing/beauty-staff.p12)."
+else
+  echo "Signing: runner's throwaway debug key."
+fi
 echo "Android project prepared."

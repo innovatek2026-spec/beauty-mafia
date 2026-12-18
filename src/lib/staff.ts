@@ -29,7 +29,7 @@ async function blockedBy(client: { query: (sql: string, params: unknown[]) => Pr
  */
 export async function manualBooking(shop: Settings, barberId: number, body: Record<string, unknown>) {
   const barber = await getBarber(shop.id, barberId);
-  if (!barber) return "Ese barbero no existe.";
+  if (!barber) return "Esa profesional no existe.";
   const name = text(body.name, 100);
   if (name.length < 2) return "Escribe el nombre del cliente.";
   const phoneRaw = text(body.phone, 30);
@@ -69,7 +69,7 @@ export async function manualBooking(shop: Settings, barberId: number, body: Reco
 /** Free start times of one barber's day for a service length (the same rules clients see), for the pickers. */
 export async function staffSlots(shop: Settings, barberId: number, date: unknown, duration: unknown, ignoreBookingId?: number) {
   const barber = await getBarber(shop.id, barberId);
-  if (!barber) return "Ese barbero no existe.";
+  if (!barber) return "Esa profesional no existe.";
   if (!isDate(date)) return "Elige un día.";
   const minutes = Math.round(Number(duration) || 30);
   if (!(minutes >= 5 && minutes <= 600)) return "Revisa la duración.";
@@ -94,7 +94,7 @@ export async function moveBooking(shop: Settings, id: number, body: Record<strin
   if (current.status === "cancelada") return "Esa reserva está cancelada.";
   const targetId = onlyBarberId ?? (Number(body.barberId) || Number(current.barber_id));
   const barber = await getBarber(shop.id, targetId);
-  if (!barber) return "Ese barbero no existe.";
+  if (!barber) return "Esa profesional no existe.";
   try {
     return await tx(async (client) => {
       await client.query("select pg_advisory_xact_lock($1, $2)", dayLock(barber.id, date));

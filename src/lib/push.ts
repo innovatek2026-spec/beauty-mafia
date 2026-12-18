@@ -45,12 +45,12 @@ export function pushDay(date: string) {
   if (Number.isNaN(value.getTime())) return date;
   return `${SHORT_DAYS[value.getUTCDay()]} ${value.getUTCDate()} ${SHORT_MONTHS[value.getUTCMonth()]}`;
 }
-/** "Nueva reserva 💈" / "Juan · Corte + barba · mañana 16:00" — same wording as the app's own notices. */
+/** "Nueva reserva 💅" / "Camila · Esmaltado permanente · mañana 16:00" — same wording as the app's own notices. */
 export function bookingPush(booking: { id?: number; clientName: string; service: string; date: string; time: string }) {
   const first = booking.clientName.trim().split(/\s+/)[0] || "Cliente";
   const body = [first, booking.service, `${pushDay(booking.date)} ${booking.time}`.trim()].filter(Boolean).join(" · ");
   return {
-    title: "Nueva reserva 💈",
+    title: "Nueva reserva 💅",
     body,
     data: { bookingId: booking.id ? String(booking.id) : "", client: first, service: booking.service, date: booking.date, time: booking.time },
   };
@@ -125,18 +125,18 @@ export async function sendBarberPush(shopId: number, barberId: number, message: 
   return { sent, devices: targets.length, configured: true, errors };
 }
 
-// ——— The platform owner's phones (Barber Mafia Admin app, cl.barbermafia.superadmin) ———
-// "Nueva barbería 💈" every time a shop signs up, with the shop's own photo (its logo, when it has one).
+// ——— The platform owner's phones (Beauty Mafia Admin app, cl.barbermafia.superadmin) ———
+// "Nuevo salón 💅" every time a shop signs up, with the shop's own photo (its logo, when it has one).
 // Own Android channel with its own sound, different from the barbers' app: since Admin 1.3 the "moneda" coin
-// sound (res/raw/moneda.ogg) on channel nuevas_barberias_moneda (high importance; created natively by the app
+// sound (res/raw/moneda.ogg) on channel nuevas_salones_moneda (high importance; created natively by the app
 // and again by the /super page). Channels are immutable on a phone, so a new sound = a new id. Admin 1.2 has
-// neither that channel nor the file: Firebase then falls back to its manifest default channel nuevas_barberias
+// neither that channel nor the file: Firebase then falls back to its manifest default channel nuevas_salones
 // (the old "venta" sound), so 1.2 keeps ringing until it is updated.
 // Tokens in bm_super_devices, registered only from a super-admin session (/api/super › registerDevice).
-export const SUPER_CHANNEL = "nuevas_barberias_moneda";
+export const SUPER_CHANNEL = "nuevas_salones_moneda";
 export const SUPER_SOUND = "moneda";
 /**
- * SQL for a shop's picture (alias s = bm_shops): its LOGO (Admin › Barbería › Logo, the circle on its page), else
+ * SQL for a shop's picture (alias s = bm_shops): its LOGO (Admin › Salón › Logo, the circle on its page), else
  * its page photo (the first barber photo the public page shows in its hero, same order), else null (default icon).
  */
 export const SHOP_PHOTO_SQL = `coalesce(s.logo_id, (select b.photo_id from bm_barbers b where b.shop_id = s.id and b.active and not b.deleted and b.photo_id is not null order by b.sort, b.id limit 1))`;
@@ -164,10 +164,10 @@ export async function superDeviceCount(email: string) {
   return Number(row?.n ?? 0);
 }
 
-/** "Nueva barbería 💈" / "Barbería X · Los Ángeles · prueba 3 días". */
+/** "Nuevo salón 💅" / "Salón X · Los Ángeles · prueba 3 días". */
 export function newShopPush(shop: { id: number; name: string; city: string; slug: string; trialDays: number; image?: string }) {
   const body = [shop.name.trim() || shop.slug, shop.city.trim(), `prueba ${shop.trialDays} día${shop.trialDays === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
-  return { title: "Nueva barbería 💈", body, image: shop.image || "", data: { shopId: String(shop.id), slug: shop.slug } };
+  return { title: "Nuevo salón 💅", body, image: shop.image || "", data: { shopId: String(shop.id), slug: shop.slug } };
 }
 
 /** Sends a notice to every registered phone of the super-admin (current SUPER email). Never throws. */

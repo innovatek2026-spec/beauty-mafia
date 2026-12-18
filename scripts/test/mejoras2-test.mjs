@@ -1,6 +1,6 @@
 // Tests of "mejoras 2" (2026-12-16) against a running LOCAL app (scripts/test/run-local.sh):
 // caja y comisiones, productos, clientes que no vuelven, tarjeta de sellos, confirmar asistencia (/cita),
-// abono con el Mercado Pago de cada barbería (fake MP: scripts/test/mock-mp.mjs) and the Individual plans,
+// abono con el Mercado Pago de cada salón (fake MP: scripts/test/mock-mp.mjs) and the Individual plans,
 // each with shop isolation (shop B can never read or change shop A's data).
 //   BASE=… MAIL_OUTBOX=… MP_MOCK=http://127.0.0.1:3998 DATABASE_URL=… node scripts/test/mejoras2-test.mjs
 import { readFileSync, existsSync } from "node:fs";
@@ -53,11 +53,11 @@ async function shop(tag) {
   if (signup.status !== 200) throw new Error(`signup ${tag}: ${JSON.stringify(signup.data)}`);
   await owner.post("/api/admin", { action: "verifyEmail", code: mailCode(email, "verificar") });
   const bEmail = `m2-barber-${RUN}-${tag.toLowerCase()}@example.com`;
-  await owner.post("/api/admin", { action: "saveBarber", name: `Barbero ${tag}`, schedule: allWeek, email: bEmail, password: "barbero-123", active: true });
+  await owner.post("/api/admin", { action: "saveBarber", name: `Profesional ${tag}`, schedule: allWeek, email: bEmail, password: "profesional-123", active: true });
   const admin = (await owner.get("/api/admin")).data;
   const app = new Client();
-  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "barbero-123", app: true })).data?.token ?? "";
-  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, barber: admin.barbers[0], service: admin.services[0], services: admin.services };
+  app.bearer = (await new Client().post("/api/barber/auth", { email: bEmail, password: "profesional-123", app: true })).data?.token ?? "";
+  return { tag, owner, app, slug: signup.data.slug, shopId: admin.settings.id, barber: admin.barbers[0], service: [...admin.services].sort((a, b) => a.duration - b.duration)[0], services: admin.services };
 }
 
 async function walkIn(s, date, time, name, phone = "", client = s.app) {
@@ -209,7 +209,7 @@ async function main() {
   prof = (await A.app.post("/api/barber", { action: "clientProfile", phone: sp })).data;
   check("the card resets after the free cut", prof.stamps?.count === 0 && !prof.stamps.due && !(await A.owner.get("/api/admin")).data.rewards.includes(sp), prof.stamps);
   cash = (await A.owner.post("/api/admin", { action: "cashReport", period: "dia" })).data;
-  check("Caja: 'Corte gratis (sellos)' cost to the local = barber's commission on the regular price", cash.totals.free === 1 && cash.totals.freeCost === Math.round(price * 0.6) && cash.totals.freeValue === price, cash.totals);
+  check("Caja: 'Servicio gratis (sellos)' cost to the local = barber's commission on the regular price", cash.totals.free === 1 && cash.totals.freeCost === Math.round(price * 0.6) && cash.totals.freeValue === price, cash.totals);
   const pb3 = cash.perBarber.find((x) => x.barberId === A.barber.id);
   // Today: b1 at 50 %, b3 and the free cut s3 at 60 % of the REGULAR price (b2 was reactivated, so it no longer counts).
   check("the barber still earns his commission on the free cut", pb3.commission === Math.round(price * 0.5) + 2 * Math.round(price * 0.6) && pb3.free === 1 && pb3.local === pb3.services - pb3.commission, pb3);
@@ -240,7 +240,7 @@ async function main() {
   r = await new Client().post("/api/cita", { token: pastTok, answer: "cancelar" });
   check("the link expires after the appointment", r.status === 400 && /ya pasó/.test(r.data?.error || ""), r.data);
 
-  console.log("— abono con el Mercado Pago de la barbería (mock)");
+  console.log("— abono con el Mercado Pago del salón (mock)");
   const tokenA = `APP_USR-${"a".repeat(24)}-${RUN}`;
   const tokenB = `APP_USR-${"b".repeat(24)}-${RUN}`;
   r = await A.owner.post("/api/admin", { action: "saveDeposit", mode: "fixed", value: 5000 });
@@ -252,7 +252,7 @@ async function main() {
   await B.owner.post("/api/admin", { action: "connectMp", token: tokenB });
   const rawA = await A.owner.get("/api/admin");
   check("the token never comes back to the browser", rawA.data.deposit.connected && !JSON.stringify(rawA.data).includes(tokenA) && !JSON.stringify(rawA.data).includes("mp_token"), rawA.data.deposit);
-  const [stored] = await sql("select mp_token_enc from bm_saas.bm_shops where id = $1", [A.shopId]);
+  const [stored] = await sql("select mp_token_enc from bty_saas.bm_shops where id = $1", [A.shopId]);
   check("stored encrypted (AES-GCM, not the plain token)", stored.mp_token_enc?.startsWith("v1.") && !stored.mp_token_enc.includes(tokenA));
   r = await A.owner.post("/api/admin", { action: "saveDeposit", mode: "percent", value: 2 });
   check("percent under 5 refused", r.status === 400, r.data);
@@ -293,7 +293,7 @@ async function main() {
 
   r = await new Client().post("/api/bookings", { shop: A.slug, barberId: A.barber.id, serviceId: A.service.id, date: d2, time: av3[4], name: "(Demo) Abono Tres", phone: "+56970000335" });
   const dep3 = r.data;
-  await sql("update bm_saas.bm_bookings set hold_until = now() - interval '1 minute' where id = $1", [dep3.id]);
+  await sql("update bty_saas.bm_bookings set hold_until = now() - interval '1 minute' where id = $1", [dep3.id]);
   const av4 = (await new Client().get(`/api/availability?shop=${A.slug}&barber=${A.barber.id}&service=${A.service.id}&date=${d2}`)).data;
   bk = await bookingOf(A, dep3.id);
   check("unpaid after 15 minutes: hold expires and the slot is free again", av4.slots.find((s) => s.time === av3[4])?.available && bk.status === "cancelada" && bk.depositStatus === "expired", bk);
@@ -304,7 +304,7 @@ async function main() {
   check("paid late but the slot is still free → confirmed again", r.data.status === "confirmada" && r.data.deposit.status === "paid", r.data);
   r = await new Client().post("/api/bookings", { shop: A.slug, barberId: A.barber.id, serviceId: A.service.id, date: d2, time: av3[6], name: "(Demo) Abono Cuatro", phone: "+56970000336" });
   const dep4 = r.data;
-  await sql("update bm_saas.bm_bookings set hold_until = now() - interval '1 minute' where id = $1", [dep4.id]);
+  await sql("update bty_saas.bm_bookings set hold_until = now() - interval '1 minute' where id = $1", [dep4.id]);
   await A.owner.post("/api/admin", { action: "saveDeposit", mode: "off", value: 0 });
   await new Client().get(`/api/availability?shop=${A.slug}&barber=${A.barber.id}&service=${A.service.id}&date=${d2}`);
   r = await new Client().post("/api/bookings", { shop: A.slug, barberId: A.barber.id, serviceId: A.service.id, date: d2, time: av3[6], name: "Otro cliente", phone: "+56970000337" });
@@ -321,25 +321,25 @@ async function main() {
   check("disconnecting removes the token and switches the deposit off", r.status === 200 && !afterOff.deposit.connected && afterOff.settings.depositMode === "off", afterOff.deposit);
   check("deposits disabled by default for other shops", (await B.owner.get("/api/admin")).data.settings.depositMode === "off");
 
-  console.log("— plan Individual (1 barbero)");
+  console.log("— plan Individual (1 profesional)");
   const billing = (await A.owner.get("/api/admin")).data.billing;
   const ind = billing.plans.filter((p) => p.tier === "individual");
   const bar = billing.plans.filter((p) => p.tier === "barberia");
-  check("6 plans: Individual 19.990/99.990/179.990 and Barbería 39.990/149.990/269.990", ind.map((p) => p.price).join() === "19990,99990,179990" && bar.map((p) => p.price).join() === "39990,149990,269990" && ind.every((p) => p.maxBarbers === 1) && bar.every((p) => !p.maxBarbers), billing.plans);
+  check("6 plans: Individual 19.990/99.990/179.990 and Salón 39.990/149.990/269.990", ind.map((p) => p.price).join() === "19990,99990,179990" && bar.map((p) => p.price).join() === "39990,149990,269990" && ind.every((p) => p.maxBarbers === 1) && bar.every((p) => !p.maxBarbers), billing.plans);
   r = await A.owner.post("/api/admin", { action: "checkout", plan: "individual", payerEmail: "x@example.com" });
   check("Individual checkout allowed with 1 active barber (then MP: off locally)", r.status !== 409, r.data);
   await A.owner.post("/api/admin", { action: "saveBarber", name: "Segundo A", schedule: allWeek, active: true });
   r = await A.owner.post("/api/admin", { action: "checkout", plan: "individual_anual", payerEmail: "x@example.com" });
   check("Individual checkout refused with 2 active barbers", r.status === 409 && /Individual/.test(r.data?.error || ""), r.data);
-  // Every Individual period (Mensual, Semestral, Anual) allows ONE active barber; Barbería plans are unlimited.
+  // Every Individual period (Mensual, Semestral, Anual) allows ONE active barber; Salón plans are unlimited.
   for (const planId of ["individual", "individual_semestral", "individual_anual"]) {
-    await sql("update bm_saas.bm_subscriptions set plan = $2, paid_until = now() + interval '30 days', manual_status = true where shop_id = $1", [B.shopId, planId]);
-    await sql("update bm_saas.bm_shops set plan_status = 'active' where id = $1", [B.shopId]);
-    await sql("update bm_saas.bm_barbers set active = false where shop_id = $1 and id <> $2", [B.shopId, B.barber.id]);
+    await sql("update bty_saas.bm_subscriptions set plan = $2, paid_until = now() + interval '30 days', manual_status = true where shop_id = $1", [B.shopId, planId]);
+    await sql("update bty_saas.bm_shops set plan_status = 'active' where id = $1", [B.shopId]);
+    await sql("update bty_saas.bm_barbers set active = false where shop_id = $1 and id <> $2", [B.shopId, B.barber.id]);
     const bill = (await B.owner.get("/api/admin")).data.billing;
-    check(`${planId}: panel gets the 1-barber limit (hides 'Agregar barbero')`, bill.barberLimit?.max === 1, bill.barberLimit);
+    check(`${planId}: panel gets the 1-barber limit (hides 'Agregar profesional')`, bill.barberLimit?.max === 1, bill.barberLimit);
     r = await B.owner.post("/api/admin", { action: "saveBarber", name: `Extra ${planId}`, schedule: allWeek, active: true });
-    check(`${planId}: a 2nd ACTIVE barber is refused`, r.status === 400 && /Individual/.test(r.data?.error || "") && /Barbería/.test(r.data?.error || ""), r.data);
+    check(`${planId}: a 2nd ACTIVE barber is refused`, r.status === 400 && /Individual/.test(r.data?.error || "") && /Salón/.test(r.data?.error || ""), r.data);
     r = await B.owner.post("/api/admin", { action: "saveBarber", name: `Inactivo ${planId}`, schedule: allWeek, active: false });
     check(`${planId}: an inactive 2nd barber is allowed`, r.status === 200, r.data);
     const inactive = (await B.owner.get("/api/admin")).data.barbers.find((x) => x.name === `Inactivo ${planId}`);
@@ -349,15 +349,15 @@ async function main() {
     check(`${planId}: editing the one active barber still works`, r.status === 200, r.data);
   }
   for (const planId of ["mensual", "semestral", "anual"]) {
-    await sql("update bm_saas.bm_subscriptions set plan = $2 where shop_id = $1", [B.shopId, planId]);
+    await sql("update bty_saas.bm_subscriptions set plan = $2 where shop_id = $1", [B.shopId, planId]);
     const bill = (await B.owner.get("/api/admin")).data.billing;
     r = await B.owner.post("/api/admin", { action: "saveBarber", name: `Equipo ${planId}`, schedule: allWeek, active: true });
-    check(`Barbería ${planId}: no barber limit (2nd+ active barber allowed)`, bill.barberLimit === null && r.status === 200, { limit: bill.barberLimit, r: r.data });
+    check(`Salón ${planId}: no barber limit (2nd+ active barber allowed)`, bill.barberLimit === null && r.status === 200, { limit: bill.barberLimit, r: r.data });
   }
 
   console.log("— limpieza");
   for (const s of [A, B]) {
-    await sql("update bm_saas.bm_subscriptions set mp_status = null where shop_id = $1", [s.shopId]);
+    await sql("update bty_saas.bm_subscriptions set mp_status = null where shop_id = $1", [s.shopId]);
     r = await s.owner.post("/api/admin", { action: "deleteShop", confirm: s.slug });
     check(`shop ${s.tag} (with sales and products) can be deleted`, r.status === 200, r.data);
   }

@@ -121,7 +121,7 @@ export function ClientsView({ post, owner, shopName, slug, say, onOpen }: {
                       <span className="cl-tags">
                         {c.next && <em className="cl-next"><CalendarClock size={12} aria-hidden="true" /> {shortDate(c.next.date)} {c.next.time}</em>}
                         {lost(c) && <em className="cl-lost">{c.daysAway} días sin venir</em>}
-                        {c.stamps !== null && <em className={`cl-stamps ${c.stampsDue ? "due" : ""}`}><Stamp size={12} aria-hidden="true" /> {c.stampsDue ? "¡Corte gratis!" : `${Math.min(c.stamps, data.stampsEvery)}/${data.stampsEvery}`}</em>}
+                        {c.stamps !== null && <em className={`cl-stamps ${c.stampsDue ? "due" : ""}`}><Stamp size={12} aria-hidden="true" /> {c.stampsDue ? "¡Servicio gratis!" : `${Math.min(c.stamps, data.stampsEvery)}/${data.stampsEvery}`}</em>}
                         {c.wallet && <em className="cl-wallet"><Wallet size={12} aria-hidden="true" /> Wallet</em>}
                       </span>
                     )}

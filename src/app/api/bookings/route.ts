@@ -33,9 +33,9 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (!body) return fail("Solicitud no válida.");
   const shop = await publicShop(body.shop);
-  if (!shop) return fail("Barbería no encontrada.", 404);
+  if (!shop) return fail("Salón no encontrada.", 404);
   if (isUnpublished(shop)) return fail("Esta página de reservas todavía no está publicada.", 403);
-  if (isSuspended(shop)) return fail("Esta barbería no está recibiendo reservas en línea.", 403);
+  if (isSuspended(shop)) return fail("Este salón no está recibiendo reservas en línea.", 403);
   const name = text(body.name, 100);
   const phoneRaw = text(body.phone, 30);
   const email = text(body.email, 160).toLowerCase();
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Revisa tu correo.");
   if (!isDate(date) || !isTime(time)) return fail("Elige un día y una hora.");
   const barber = await getBarber(shop.id, int(body.barberId));
-  if (!barber || !barber.active) return fail("Ese barbero no está disponible.", 404);
+  if (!barber || !barber.active) return fail("Esa profesional no está disponible.", 404);
   const settings = shop;
   const depositConfig = publicSettings(shop).deposit;
   try {
@@ -78,7 +78,7 @@ export async function POST(request: Request) {
         // No checkout, no hold: the slot is given back right away.
         await q("delete from bm_bookings where id = $1 and shop_id = $2 and status = 'pendiente_pago'", [saved.id, shop.id]);
         console.error("deposit checkout failed:", error instanceof Error ? error.message : "error");
-        return fail(error instanceof ShopMpError && error.status === 503 ? "Esta barbería no puede cobrar el abono ahora. Escríbele por WhatsApp." : "Mercado Pago no respondió. Inténtalo de nuevo en un momento.", 502);
+        return fail(error instanceof ShopMpError && error.status === 503 ? "Este salón no puede cobrar el abono ahora. Escríbele por WhatsApp." : "Mercado Pago no respondió. Inténtalo de nuevo en un momento.", 502);
       }
     }
     const stamps = await stampState(shop.id, shop.stampsEvery, phone).catch(() => null);

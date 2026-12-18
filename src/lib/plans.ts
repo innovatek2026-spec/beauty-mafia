@@ -4,9 +4,9 @@
 export type PlanId = "individual" | "individual_semestral" | "individual_anual" | "mensual" | "semestral" | "anual";
 export type PlanTier = "individual" | "barberia";
 /**
- * tier: Individual (1 barbero activo) or Barbería (barberos ilimitados). period: Mensual / Semestral / Anual.
+ * tier: Individual (1 profesional activa) or Salón (profesionales ilimitadas). period: Mensual / Semestral / Anual.
  * maxBarbers: how many ACTIVE barbers the plan allows (undefined = unlimited).
- * The Barbería ids stay "mensual" / "semestral" / "anual" so existing subscriptions keep their plan.
+ * The Salón ids stay "mensual" / "semestral" / "anual" so existing subscriptions keep their plan.
  */
 export type Plan = { id: PlanId; tier: PlanTier; period: "Mensual" | "Semestral" | "Anual"; label: string; months: number; price: number; every: string; maxBarbers?: number };
 
@@ -16,8 +16,8 @@ export const PRICES = {
   barberia: { mensual: 39990, semestral: 149990, anual: 269990 },
 } as const;
 export const INDIVIDUAL_PRICE = PRICES.individual.mensual;
-export const TIER_LABEL: Record<PlanTier, string> = { individual: "Individual", barberia: "Barbería" };
-export const TIER_NOTE: Record<PlanTier, string> = { individual: "1 barbero", barberia: "Barberos ilimitados" };
+export const TIER_LABEL: Record<PlanTier, string> = { individual: "Individual", barberia: "Salón" };
+export const TIER_NOTE: Record<PlanTier, string> = { individual: "1 profesional", barberia: "Profesionales ilimitadas" };
 
 const plan = (id: PlanId, tier: PlanTier, period: Plan["period"], months: number, price: number): Plan => ({
   id, tier, period, label: `${TIER_LABEL[tier]} ${period}`, months, price, every: months === 1 ? "cada mes" : `cada ${months} meses`, ...(tier === "individual" ? { maxBarbers: 1 } : {}),
@@ -55,6 +55,6 @@ export function planSavings(p: Plan) {
   return { full, saved, percent: full > 0 ? Math.round((saved / full) * 100) : 0 };
 }
 
-/** "Individual $19.990 · $99.990 · $179.990 / Barbería …" style summary for hints. */
+/** "Individual $19.990 · $99.990 · $179.990 / Salón …" style summary for hints. */
 export const plansSummary = (fmt: (n: number) => string) =>
   (["individual", "barberia"] as PlanTier[]).map((t) => `${TIER_LABEL[t]} (${TIER_NOTE[t].toLowerCase()}): ${PLANS.filter((p) => p.tier === t).map((p) => `${p.period} ${fmt(p.price)}`).join(", ")}`).join(" · ");

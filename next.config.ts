@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// The Android app (Capacitor, origin https://localhost) shows the barber portal (/barbero) in a frame and
+// The Android app (Capacitor, origin https://localhost) shows the barber portal (/profesional) in a frame and
 // calls the barber API with a Bearer token.
 const APP_ORIGIN = "https://localhost";
 
@@ -10,8 +10,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/api/card/[code]": ["./assets/card-fonts/**"], "/api/wallet/hero/[key]": ["./assets/card-fonts/**", "./src/app/icon.png"] },
   async headers() {
     return [
-      { source: "/((?!barbero).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
-      { source: "/barbero", headers: [{ key: "Content-Security-Policy", value: `frame-ancestors 'self' ${APP_ORIGIN} http://localhost capacitor://localhost` }] },
+      { source: "/((?!profesional).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+      { source: "/profesional", headers: [{ key: "Content-Security-Policy", value: `frame-ancestors 'self' ${APP_ORIGIN} http://localhost capacitor://localhost` }] },
       { source: "/(.*)", headers: [{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }] },
       {
         source: "/api/barber/:path*",

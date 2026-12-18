@@ -134,7 +134,7 @@ export async function syncSubscription(shopId: number, minAgeMs = 0): Promise<{ 
   // The subscription must be the one this shop created (external_reference "bm-shop-<id>-…").
   if (!String(pre.external_reference ?? "").startsWith(`${REF_PREFIX}${shopId}-`)) {
     console.error(`Preapproval ${id} does not belong to shop ${shopId}; ignored.`);
-    return fail("La suscripción de Mercado Pago no corresponde a esta barbería.", 409);
+    return fail("La suscripción de Mercado Pago no corresponde a este salón.", 409);
   }
   const charges = await mp.listAuthorizedPayments(id).catch((error) => { console.error("MP charges list failed:", error instanceof Error ? error.message : error); return []; });
   const planId = (planById(sub.mp_plan)?.id ?? "mensual") as PlanId;
@@ -178,7 +178,7 @@ export async function barberLimitError(shopId: number, barberId: number, willBeA
   if (!willBeActive) return null;
   const plan = await currentPlan(shopId);
   if (!plan?.maxBarbers) return null;
-  if ((await activeBarbers(shopId, barberId)) + 1 > plan.maxBarbers) return `Tu plan ${plan.label} es para ${plan.maxBarbers} barbero activo. Para agregar más, cámbiate a un plan Barbería (o deja inactivo a otro barbero).`;
+  if ((await activeBarbers(shopId, barberId)) + 1 > plan.maxBarbers) return `Tu plan ${plan.label} es para ${plan.maxBarbers} profesional activa. Para agregar más, cámbiate a un plan Salón (o deja inactivo a otra profesional).`;
   return null;
 }
 
@@ -188,15 +188,15 @@ export async function startCheckout(shopId: number, shopName: string, planInput:
   if (!plan) return fail("Elige un plan.");
   if (plan.maxBarbers) {
     const active = await activeBarbers(shopId);
-    if (active > plan.maxBarbers) return fail(`El plan ${plan.label} es para ${plan.maxBarbers} barbero activo y tienes ${active}. Deja inactivos a los demás en «Barberos» o elige un plan Barbería.`, 409);
+    if (active > plan.maxBarbers) return fail(`El plan ${plan.label} es para ${plan.maxBarbers} profesional activa y tienes ${active}. Deja inactivos a los demás en «Profesionales» o elige un plan Salón.`, 409);
   }
   if (!mp.mpReady()) return fail(PAYMENTS_OFF, 503);
   const payerEmail = typeof payerInput === "string" ? payerInput.trim().toLowerCase().slice(0, 160) : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payerEmail)) return fail("Escribe el correo de tu cuenta de Mercado Pago.");
   const sub = await subscriptionOf(shopId);
-  if (!sub) return fail("No encontramos tu barbería.", 404);
+  if (!sub) return fail("No encontramos tu salón.", 404);
   const [shop] = await q<{ exempt: boolean }>("select exempt from bm_shops where id = $1", [shopId]);
-  if (shop?.exempt) return fail("Esta barbería no paga plan (cuenta de demostración).", 409);
+  if (shop?.exempt) return fail("Este salón no paga plan (cuenta de demostración).", 409);
   if (sub.mp_preapproval_id && sub.mp_status === "authorized") return fail("Ya tienes una suscripción activa en Mercado Pago. Para cambiar de plan, cancélala primero y luego elige el nuevo.", 409);
   const previous = sub.mp_preapproval_id && sub.mp_status === "pending" ? String(sub.mp_preapproval_id) : null;
   let created: mp.MpPreapproval;
@@ -281,7 +281,7 @@ export async function billingInfo(shopId: number) {
   const limiting = await currentPlan(shopId);
   return {
     status: shop?.plan_status ?? "trial",
-    /** Active-barber limit of the current plan (Individual = 1), or null (Barbería, trial, exempt). */
+    /** Active-barber limit of the current plan (Individual = 1), or null (Salón, trial, exempt). */
     barberLimit: limiting?.maxBarbers ? { max: limiting.maxBarbers, plan: limiting.label } : null,
     exempt: Boolean(shop?.exempt),
     manual: Boolean(sub?.manual_status),
@@ -344,7 +344,7 @@ async function shopExists(shopId: number) {
 
 /** Manual status from /super ("auto" gives the shop back to automatic billing). */
 export async function superSetStatus(shopId: number, status: string): Promise<{ ok: true } | Fail> {
-  if (!(await shopExists(shopId))) return fail("Esa barbería ya no existe.", 404);
+  if (!(await shopExists(shopId))) return fail("Ese salón ya no existe.", 404);
   await ensureRows();
   if (status === "auto") {
     await q("update bm_subscriptions set manual_status = false, updated_at = now() where shop_id = $1", [shopId]);
@@ -361,7 +361,7 @@ export async function superSetStatus(shopId: number, status: string): Promise<{ 
 export async function superExtendTrial(shopId: number, daysInput: unknown): Promise<{ ok: true } | Fail> {
   const days = Math.round(Number(daysInput));
   if (!Number.isFinite(days) || days < 1 || days > 90) return fail("Elige entre 1 y 90 días.");
-  if (!(await shopExists(shopId))) return fail("Esa barbería ya no existe.", 404);
+  if (!(await shopExists(shopId))) return fail("Ese salón ya no existe.", 404);
   await ensureRows();
   await q("update bm_subscriptions set trial_ends_at = greatest(coalesce(trial_ends_at, now()), now()) + make_interval(days => $1::int), manual_status = false, updated_at = now() where shop_id = $2", [days, shopId]);
   await enforce([shopId]);
@@ -374,7 +374,7 @@ export async function superMarkPaid(shopId: number, planInput: unknown, amountIn
   if (!plan) return fail("Elige el plan pagado.");
   const amount = amountInput === undefined || amountInput === null || amountInput === "" ? plan.price : Math.round(Number(amountInput));
   if (!Number.isFinite(amount) || amount < 0 || amount > 10_000_000) return fail("Revisa el monto.");
-  if (!(await shopExists(shopId))) return fail("Esa barbería ya no existe.", 404);
+  if (!(await shopExists(shopId))) return fail("Ese salón ya no existe.", 404);
   await ensureRows();
   const note = typeof noteInput === "string" ? noteInput.trim().slice(0, 200) : "";
   await tx(async (client) => {

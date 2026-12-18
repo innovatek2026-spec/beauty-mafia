@@ -1,4 +1,4 @@
-// Barber Mafia Barberos — background check (@capacitor/background-runner).
+// Beauty Mafia Profesionales — background check (@capacitor/background-runner).
 // Android runs "checkBookings" about every 15 minutes while the app is closed. It asks the site for new
 // reservations of the signed-in barber and shows a local notification for each one. The app hands the
 // site address, the session token and the last reservation seen to this runner through "configure".
@@ -18,7 +18,7 @@ function localDay(offset) {
   var d = new Date(); d.setDate(d.getDate() + offset);
   return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 }
-// Same wording as www/notify-format.js and the site's push: "Juan · Corte + barba · mañana 16:00".
+// Same wording as www/notify-format.js and the site's push: "Camila · Esmaltado permanente · mañana 16:00".
 function bookingText(item) {
   var parts = String(item.date || "").split("-");
   var day = "";
@@ -70,7 +70,7 @@ addEventListener("checkBookings", async function (resolve, reject) {
       for (var i = 0; i < data.bookings.length; i++) {
         var item = data.bookings[i];
         // Channel "reservas_venta" (created by the app): banner at the top + the "venta" cash-register sound.
-        list.push({ id: Number(item.id) % 2000000000, title: "Nueva reserva 💈", body: bookingText(item), autoCancel: true, channelId: "reservas_venta", sound: "venta" });
+        list.push({ id: Number(item.id) % 2000000000, title: "Nueva reserva 💅", body: bookingText(item), autoCancel: true, channelId: "reservas_venta", sound: "venta" });
       }
       CapacitorNotifications.schedule(list);
     }

@@ -48,7 +48,7 @@ type Shop = { id: number; stampsEvery: number; shopName: string };
 
 /** Booking eligible for a code: this shop (and this barber), stamps on, a phone, active. */
 async function eligible(client: PoolClient | null, shop: Shop, bookingId: number, barberId?: number) {
-  if (!(shop.stampsEvery > 0)) throw new StampCodeError("La tarjeta de sellos está apagada en esta barbería.");
+  if (!(shop.stampsEvery > 0)) throw new StampCodeError("La tarjeta de sellos está apagada en este salón.");
   const params: unknown[] = [bookingId, shop.id];
   if (barberId !== undefined) params.push(barberId);
   const sql = `select id, client_phone, status, stamp_ok, rsvp_token from bm_bookings where id = $1 and shop_id = $2 ${barberId !== undefined ? "and barber_id = $3" : ""}`;

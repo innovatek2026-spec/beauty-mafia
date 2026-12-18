@@ -4,17 +4,17 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark" />
-  <title>Barber Mafia</title>
+  <title>Beauty Mafia</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- The portal of the barbershop's site, shown full screen. -->
-  <iframe id="portal" title="Barber Mafia" hidden allow="camera; clipboard-write"></iframe>
+  <!-- The portal of the salon's site, shown full screen. -->
+  <iframe id="portal" title="Beauty Mafia" hidden allow="camera; clipboard-write"></iframe>
 
   <section id="screen" class="screen" aria-live="polite">
     <div class="card">
-      <div class="logo" aria-hidden="true">✂</div>
-      <h1 id="screen-title">Barber Mafia</h1>
+      <div class="logo" aria-hidden="true">✦</div>
+      <h1 id="screen-title">Beauty Mafia</h1>
       <p id="screen-text">Abriendo tu agenda…</p>
       <div class="spinner" id="spinner" aria-hidden="true"></div>
       <div class="actions" id="screen-actions" hidden>
@@ -27,9 +27,9 @@
   <section id="settings" class="sheet" hidden aria-labelledby="settings-title" role="dialog" aria-modal="true">
     <div class="card">
       <h2 id="settings-title">Ajustes de la app</h2>
-      <label class="label" for="server-url">Dirección del sitio de tu barbería</label>
-      <input id="server-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://barber-mafia.vercel.app" />
-      <p class="hint">La app abre la agenda del barbero (<code>/barbero</code>) en esa dirección.</p>
+      <label class="label" for="server-url">Dirección del sitio de tu salón</label>
+      <input id="server-url" type="url" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://beauty-mafia-saas.vercel.app" />
+      <p class="hint">La app abre la agenda de la profesional (<code>/profesional</code>) en esa dirección.</p>
       <p id="settings-error" class="error" hidden></p>
       <div class="actions">
         <button type="button" id="save-url" class="btn primary">Probar y guardar</button>
@@ -44,13 +44,13 @@
         <button type="button" id="test-push" class="btn">Probar aviso push</button>
       </div>
       <p class="hint" id="push-result" hidden></p>
-      <p class="hint">Cada reserva nueva aparece arriba de la pantalla con el sonido de caja registradora «venta». Si no suena, revisa en Ajustes de Android › Notificaciones › Barber Mafia que el canal «Reservas nuevas (sonido de venta)» tenga sonido.</p>
+      <p class="hint">Cada reserva nueva aparece arriba de la pantalla con el sonido de caja registradora «venta». Si no suena, revisa en Ajustes de Android › Notificaciones › Beauty Mafia que el canal «Reservas nuevas (sonido de venta)» tenga sonido.</p>
       <p class="hint">Con la app abierta revisamos cada minuto. Cerrada, Android la deja revisar más o menos cada 15 minutos (algunos teléfonos lo atrasan para ahorrar batería; si pasa, quita la optimización de batería para esta app).</p>
       <hr />
       <div class="actions">
         <button type="button" id="close-settings" class="btn primary">Listo</button>
       </div>
-      <p class="hint version" id="app-version">Barber Mafia Barberos 1.1</p>
+      <p class="hint version" id="app-version">Beauty Mafia 1.0</p>
     </div>
   </section>
 

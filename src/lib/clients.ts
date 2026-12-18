@@ -98,7 +98,7 @@ const cleanName = (name: string) => name.replace(/^\(.*?\)\s*/, "").trim() || na
 /** Semicolon-separated with a UTF-8 BOM, which is what Excel in Spanish (Chile) opens straight into columns. */
 export async function clientsCsv(shop: Pick<Settings, "id" | "stampsEvery" | "slug">) {
   const data = await clientList(shop);
-  const head = ["Nombre", "Teléfono", "Visitas realizadas", "Última visita", "Días sin venir", "Próxima hora", "Servicio próxima hora", "Último barbero", "Total gastado (CLP)", "Reservas canceladas"];
+  const head = ["Nombre", "Teléfono", "Visitas realizadas", "Última visita", "Días sin venir", "Próxima hora", "Servicio próxima hora", "Último profesional", "Total gastado (CLP)", "Reservas canceladas"];
   if (data.stampsEvery) head.push(`Sellos (de ${data.stampsEvery})`);
   if (data.wallet) head.push("Google Wallet");
   const lines = [head.map(cell).join(";")];

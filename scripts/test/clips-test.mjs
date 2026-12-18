@@ -47,7 +47,7 @@ async function shop(tag) {
   const signup = await owner.post("/api/admin/auth", { action: "signup", shopName: `CL ${tag} ${RUN}`, city: "Prueba", email, password: "clave-segura-123", accept: true, whatsapp: tag === "A" ? "+56987650021" : "+56987650022" });
   if (signup.status !== 200) throw new Error(`signup ${tag}: ${JSON.stringify(signup.data)}`);
   await owner.post("/api/admin", { action: "verifyEmail", code: mailCode(email, "verificar") });
-  await owner.post("/api/admin", { action: "saveBarber", name: `Barbero ${tag}`, schedule: Array.from({ length: 7 }, () => ({ open: true, start: "10:00", end: "20:00", breaks: [] })), active: true });
+  await owner.post("/api/admin", { action: "saveBarber", name: `Profesional ${tag}`, schedule: Array.from({ length: 7 }, () => ({ open: true, start: "10:00", end: "20:00", breaks: [] })), active: true });
   return { tag, owner, slug: signup.data.slug };
 }
 const services = async (s) => (await s.owner.get("/api/admin")).data.services;
@@ -64,18 +64,18 @@ const save = (s, svc, extra) => s.owner.post("/api/admin", { action: "saveServic
 async function main() {
   await db.connect();
   console.log("— default clip by service name");
-  const cases = { "Corte": "corte-clasico", "CORTE": "corte-clasico", "Corte de pelo": "corte-clasico", "Corte + barba": "corte-barba", "Corte y barba": "corte-barba", "Full mafia": "corte-barba",
-    "Barba": "barba", "Perfilado de barba": "barba", "Afeitado clásico": "afeitado-navaja", "Afeitado con navaja": "afeitado-navaja", "Toalla caliente": "afeitado-navaja",
-    "Degradado": "degradado", "Fade": "degradado", "Low fade": "degradado", "Corte con tijera": "tijera", "Diseño": "diseno-lineas", "Líneas / diseño": "diseno-lineas",
-    "Corte niño": "corte-nino", "Corte niños": "corte-nino", "Corte infantil": "corte-nino", "Rapado a navaja": "rapado", "Bigote": "bigote", "Lavado y peinado": "peinado",
-    "Corte texturizado": "corte-moderno", "Mascarilla negra": null, "Cejas": null, "": null };
+  const cases = { "Manicure tradicional": "manicura", "MANICURE": "manicura", "Esmaltado permanente": "unas-gel", "Uñas gel": "unas-gel", "Uñas acrílicas (set completo)": "unas-acrilicas", "Uñas polygel": "unas-acrilicas",
+    "Retoque de acrílicas": "unas-acrilicas", "Nail art (por uña)": "esmaltado", "Esmaltado tradicional": "esmaltado", "Pedicure spa": "pedicura", "Extensión de pestañas clásicas": "extension-pestanas", "Extensión volumen ruso": "extension-pestanas",
+    "Lifting de pestañas": "lifting-pestanas", "Combo lifting + laminado": "lifting-pestanas", "Diseño de cejas": "cejas", "Perfilado con hilo": "cejas", "Laminado de cejas": "tinte-cejas", "Henna de cejas": "tinte-cejas", "Tinte de cejas": "tinte-cejas",
+    "Maquillaje social": "maquillaje", "Limpieza facial profunda": "facial", "Tratamiento facial hidratante": "mascarilla", "Peeling": "mascarilla", "Masaje relajante": "masaje", "Drenaje linfático": "masaje",
+    "Depilación con cera (piernas)": "depilacion", "Brushing": "brushing", "Spa de manos": "spa-manos", "Gift card": null, "": null };
   for (const [name, want] of Object.entries(cases)) check(`"${name}" → ${want}`, clips.defaultClipFor(name) === want, clips.defaultClipFor(name));
-  check("effectiveClip: stored id wins over the name", clips.effectiveClip("degradado", "Barba") === "degradado");
-  check("effectiveClip: none → no clip", clips.effectiveClip("none", "Corte") === null);
-  check("effectiveClip: unknown stored id → automatic", clips.effectiveClip("borrado", "Corte") === "corte-clasico");
-  check("clipChoice keeps none / library ids, drops the rest", clips.clipChoice("none") === "none" && clips.clipChoice("tijera") === "tijera" && clips.clipChoice("../x") === null && clips.clipChoice(3) === null && clips.clipChoice("") === null);
+  check("effectiveClip: stored id wins over the name", clips.effectiveClip("cejas", "Manicure tradicional") === "cejas");
+  check("effectiveClip: none → no clip", clips.effectiveClip("none", "Manicure tradicional") === null);
+  check("effectiveClip: unknown stored id → automatic", clips.effectiveClip("borrado", "Manicure tradicional") === "manicura");
+  check("clipChoice keeps none / library ids, drops the rest", clips.clipChoice("none") === "none" && clips.clipChoice("maquillaje") === "maquillaje" && clips.clipChoice("../x") === null && clips.clipChoice(3) === null && clips.clipChoice("") === null);
   check("library has ≥ 8 clips with unique ids", clips.CLIPS.length >= 8 && new Set(clips.CLIPS.map((c) => c.id)).size === clips.CLIPS.length);
-  for (const id of ["corte-clasico", "degradado", "corte-barba", "barba", "afeitado-navaja", "tijera", "diseno-lineas", "corte-nino"]) check(`required clip ${id} in the library`, Boolean(clips.clipById(id)));
+  for (const id of ["manicura", "unas-gel", "unas-acrilicas", "pedicura", "extension-pestanas", "lifting-pestanas", "cejas", "maquillaje", "facial", "masaje", "depilacion"]) check(`required clip ${id} in the library`, Boolean(clips.clipById(id)));
 
   console.log("— static clip files");
   const manifest = (await new Client().get("/clips/manifest.json")).data;
@@ -89,14 +89,14 @@ async function main() {
   }
 
   console.log("— schema v8");
-  const [col] = await sql("select data_type from information_schema.columns where table_schema = 'bm_saas' and table_name = 'bm_services' and column_name = 'clip'");
+  const [col] = await sql("select data_type from information_schema.columns where table_schema = 'bty_saas' and table_name = 'bm_services' and column_name = 'clip'");
   check("bm_services.clip exists", col?.data_type === "text", col);
-  const [ver] = await sql("select max(version)::int v from bm_saas.bm_meta");
+  const [ver] = await sql("select max(version)::int v from bty_saas.bm_meta");
   check("bm_meta version ≥ 8", ver?.v >= 8, ver);
 
-  console.log("— existing shop 1 (copied from the old app) gets defaults");
-  const legacyServices = await sql("select name from bm_saas.bm_services where shop_id = 1 and active and not deleted");
-  const legacy = await publicClips("barber-mafia");
+  console.log("— demo salon (shop 1) gets defaults");
+  const legacyServices = await sql("select name from bty_saas.bm_services where shop_id = 1 and active and not deleted");
+  const legacy = await publicClips("beauty-mafia-demo");
   check("shop 1 booking page loads", legacy.status === 200, legacy.status);
   check("shop 1: every active service resolved by name", legacyServices.length > 0 && legacyServices.every((r) => legacy.clips[r.name] !== undefined && legacy.clips[r.name] === clips.defaultClipFor(r.name)), { legacy: legacy.clips, names: legacyServices.map((r) => r.name) });
 
@@ -105,42 +105,42 @@ async function main() {
   let list0 = await services(A);
   check("new shop services start automatic (clip null)", list0.length >= 3 && list0.every((s) => s.clip === null), list0.map((s) => [s.name, s.clip]));
   let pub = await publicClips(A.slug);
-  check("public page: Corte → corte-clasico", pub.clips["Corte"] === "corte-clasico", pub.clips);
-  check("public page: Corte + barba → corte-barba", pub.clips["Corte + barba"] === "corte-barba", pub.clips);
-  check("public page: Barba → barba", pub.clips["Barba"] === "barba", pub.clips);
-  const corte = list0.find((s) => s.name === "Corte"), barba = list0.find((s) => s.name === "Barba");
-  let r = await save(A, corte, { clip: "degradado" });
-  check("save Corte with clip degradado", r.status === 200, r.data);
+  check("public page: Manicure tradicional → manicura", pub.clips["Manicure tradicional"] === "manicura", pub.clips);
+  check("public page: Esmaltado permanente → unas-gel", pub.clips["Esmaltado permanente"] === "unas-gel", pub.clips);
+  check("public page: Diseño de cejas → cejas", pub.clips["Diseño de cejas"] === "cejas", pub.clips);
+  const servicio = list0.find((s) => s.name === "Manicure tradicional"), barba = list0.find((s) => s.name === "Diseño de cejas");
+  let r = await save(A, servicio, { clip: "spa-manos" });
+  check("save Manicure with clip spa-manos", r.status === 200, r.data);
   list0 = await services(A);
-  check("admin: Corte stored degradado", list0.find((s) => s.id === corte.id)?.clip === "degradado");
-  check("public: Corte plays degradado", (await publicClips(A.slug)).clips["Corte"] === "degradado");
+  check("admin: Manicure stored spa-manos", list0.find((s) => s.id === servicio.id)?.clip === "spa-manos");
+  check("public: Manicure plays spa-manos", (await publicClips(A.slug)).clips["Manicure tradicional"] === "spa-manos");
   r = await save(A, barba, { clip: "none" });
   check("save Barba with Sin clip / usar foto", r.status === 200 && (await services(A)).find((s) => s.id === barba.id)?.clip === "none", r.data);
-  check("public: Barba has no clip (photo)", (await publicClips(A.slug)).clips["Barba"] === null);
+  check("public: Barba has no clip (photo)", (await publicClips(A.slug)).clips["Diseño de cejas"] === null);
   r = await save(A, barba, { clip: "../../etc/passwd" });
   check("unknown clip value → automatic (null)", r.status === 200 && (await services(A)).find((s) => s.id === barba.id)?.clip === null);
-  check("public: Barba back to automatic barba", (await publicClips(A.slug)).clips["Barba"] === "barba");
-  r = await save(A, corte, { clip: "" });
-  check("empty choice → automatic", (await services(A)).find((s) => s.id === corte.id)?.clip === null && (await publicClips(A.slug)).clips["Corte"] === "corte-clasico");
-  r = await save(A, corte, { name: "Corte" }); // a save without the clip field keeps automatic
-  check("save without clip field → automatic", r.status === 200 && (await services(A)).find((s) => s.id === corte.id)?.clip === null);
+  check("public: Cejas back to automatic", (await publicClips(A.slug)).clips["Diseño de cejas"] === "cejas");
+  r = await save(A, servicio, { clip: "" });
+  check("empty choice → automatic", (await services(A)).find((s) => s.id === servicio.id)?.clip === null && (await publicClips(A.slug)).clips["Manicure tradicional"] === "manicura");
+  r = await save(A, servicio, { name: "Manicure tradicional" }); // a save without the clip field keeps automatic
+  check("save without clip field → automatic", r.status === 200 && (await services(A)).find((s) => s.id === servicio.id)?.clip === null);
 
-  r = await A.owner.post("/api/admin", { action: "saveService", name: "Afeitado clásico", description: "", price: 8000, duration: 30, active: true });
+  r = await A.owner.post("/api/admin", { action: "saveService", name: "Pedicure spa", description: "", price: 8000, duration: 30, active: true });
   check("new service without clip → saved", r.status === 200, r.data);
-  r = await A.owner.post("/api/admin", { action: "saveService", name: "Diseño freestyle", description: "", price: 5000, duration: 20, active: true, clip: "tijera" });
-  r = await A.owner.post("/api/admin", { action: "saveService", name: "Mascarilla negra", description: "", price: 5000, duration: 20, active: true });
+  r = await A.owner.post("/api/admin", { action: "saveService", name: "Encapsulado especial", description: "", price: 5000, duration: 20, active: true, clip: "maquillaje" });
+  r = await A.owner.post("/api/admin", { action: "saveService", name: "Gift card", description: "", price: 5000, duration: 20, active: true });
   const after = await services(A);
-  check("new service with chosen clip stored", after.find((s) => s.name === "Diseño freestyle")?.clip === "tijera");
+  check("new service with chosen clip stored", after.find((s) => s.name === "Encapsulado especial")?.clip === "maquillaje");
   pub = await publicClips(A.slug);
-  check("public: Afeitado clásico → afeitado-navaja (auto)", pub.clips["Afeitado clásico"] === "afeitado-navaja", pub.clips);
-  check("public: Diseño freestyle → tijera (chosen)", pub.clips["Diseño freestyle"] === "tijera", pub.clips);
-  check("public: Mascarilla negra → no clip", pub.clips["Mascarilla negra"] === null, pub.clips);
+  check("public: Pedicure spa → pedicura (auto)", pub.clips["Pedicure spa"] === "pedicura", pub.clips);
+  check("public: Encapsulado especial → maquillaje (chosen)", pub.clips["Encapsulado especial"] === "maquillaje", pub.clips);
+  check("public: Gift card → no clip", pub.clips["Gift card"] === null, pub.clips);
 
   console.log("— isolation");
-  r = await save(B, { ...corte }, { clip: "bigote" });
-  check("shop B cannot change shop A's service clip", r.status !== 200 && (await services(A)).find((s) => s.id === corte.id)?.clip === null, r);
+  r = await save(B, { ...servicio }, { clip: "masaje" });
+  check("shop B cannot change shop A's service clip", r.status !== 200 && (await services(A)).find((s) => s.id === servicio.id)?.clip === null, r);
   check("shop B services untouched (automatic)", (await services(B)).every((s) => s.clip === null));
-  r = await new Client().post("/api/admin", { action: "saveService", id: corte.id, name: "Corte", price: 1, duration: 30, clip: "bigote" });
+  r = await new Client().post("/api/admin", { action: "saveService", id: servicio.id, name: "Manicure tradicional", price: 1, duration: 30, clip: "masaje" });
   check("signed-out save refused", r.status === 401 || r.status === 403, r.status);
 
   await db.end();

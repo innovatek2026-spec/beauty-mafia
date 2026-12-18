@@ -1,3 +1,4 @@
+import { businessById, isBusinessType } from "@/lib/business";
 import { after } from "next/server";
 import { clearSession, readSession, setSession } from "@/lib/auth";
 import { startTrial } from "@/lib/billing";
@@ -14,11 +15,7 @@ import { freeSlug, getShop, getShopByOwnerEmail } from "@/lib/shop";
 
 export const dynamic = "force-dynamic";
 
-const DEFAULT_SERVICES = [
-  { name: "Corte", description: "Corte a tijera o máquina, con terminación", price: 10000, duration: 30 },
-  { name: "Corte + barba", description: "Corte y perfilado de barba", price: 14000, duration: 45 },
-  { name: "Barba", description: "Perfilado y toalla caliente", price: 6000, duration: 20 },
-];
+// Default services come from the business type the owner picks (src/lib/business.ts).
 
 export async function GET() {
   const session = await readSession("owner");
@@ -41,12 +38,12 @@ export async function POST(request: Request) {
     case "lookup": {
       if (!isEmail(email)) return fail("Revisa tu correo.");
       const shop = await getShopByOwnerEmail(email);
-      if (!shop) return fail("No hay una barbería con ese correo. ¿Quieres crear una?", 404);
+      if (!shop) return fail("No hay un salón con ese correo. ¿Quieres crear una?", 404);
       return ok({ hasPassword: shop.hasPassword, canCode: mailReady(), emailHint: maskEmail(email) });
     }
     case "send-code": {
       const shop = isEmail(email) ? await getShopByOwnerEmail(email) : null;
-      if (!shop) return fail("No hay una barbería con ese correo.", 404);
+      if (!shop) return fail("No hay un salón con ese correo.", 404);
       if (!mailReady()) return fail("El ingreso por código no está disponible. Entra con tu contraseña.");
       try {
         await sendOwnerCode(email, shop.shopName);
@@ -87,32 +84,35 @@ export async function POST(request: Request) {
     case "signup": {
       const shopName = text(body.shopName, 60);
       const password = text(body.password, 200);
-      if (shopName.length < 3) return fail("Escribe el nombre de tu barbería.");
+      if (shopName.length < 3) return fail("Escribe el nombre de tu salón.");
       if (!isEmail(email)) return fail("Revisa tu correo.");
       const whatsapp = toChileMobile(text(body.whatsapp, 30));
-      if (!whatsapp) return fail(text(body.whatsapp, 30) ? "Revisa el WhatsApp de la barbería: debe ser un celular chileno (ej: +56 9 4426 8291)." : "Escribe el WhatsApp de la barbería (ej: +56 9 4426 8291).");
+      if (!whatsapp) return fail(text(body.whatsapp, 30) ? "Revisa el WhatsApp del salón: debe ser un celular chileno (ej: +56 9 4426 8291)." : "Escribe el WhatsApp del salón (ej: +56 9 4426 8291).");
       if (password.length < 8) return fail("La contraseña debe tener al menos 8 caracteres.");
       if (body.accept !== true) return fail("Acepta los términos para continuar.");
-      if (email === superEmail()) return fail("Ese correo ya tiene una barbería. Ingresa con él.", 409);
-      if (await getShopByOwnerEmail(email)) return fail("Ese correo ya tiene una barbería. Ingresa con él.", 409);
+      if (email === superEmail()) return fail("Ese correo ya tiene un salón. Ingresa con él.", 409);
+      if (await getShopByOwnerEmail(email)) return fail("Ese correo ya tiene un salón. Ingresa con él.", 409);
+      // The form always sends one; an older client without it gets the general "Salón de belleza" catalog.
+      if (body.businessType != null && !isBusinessType(body.businessType)) return fail("Elige el tipo de negocio.");
+      const business = businessById(body.businessType);
       const slug = await freeSlug(shopName);
       try {
         const shopId = await tx(async (client) => {
           const { rows } = await client.query(
             // The page is published once the owner verifies the email (code below). Without email sending
             // configured nothing could be verified, so the shop starts verified.
-            "insert into bm_shops (slug, shop_name, city, owner_email, owner_password, plan_status, tagline, whatsapp, email_verified_at) values ($1,$2,$3,$4,$5,'trial',$6,$7,$8) returning id",
-            [slug, shopName, text(body.city, 60), email, hashPassword(password), "Agenda tu hora en línea", whatsapp, mailReady() ? null : new Date()],
+            "insert into bm_shops (slug, shop_name, city, owner_email, owner_password, plan_status, tagline, whatsapp, email_verified_at, business_type) values ($1,$2,$3,$4,$5,'trial',$6,$7,$8,$9) returning id",
+            [slug, shopName, text(body.city, 60), email, hashPassword(password), business.tagline, whatsapp, mailReady() ? null : new Date(), business.id],
           );
           const id = Number(rows[0].id);
           await startTrial(client, id);
-          for (const [i, s] of DEFAULT_SERVICES.entries()) {
+          for (const [i, s] of business.services.entries()) {
             await client.query("insert into bm_services (shop_id, name, description, price, duration, sort) values ($1,$2,$3,$4,$5,$6)", [id, s.name, s.description, s.price, s.duration, i]);
           }
           return id;
         });
         await setSession({ role: "owner", id: shopId, sa: false });
-        // "Nueva barbería 💈" on the platform owner's phone (Barber Mafia Admin app). After the response, and
+        // "Nuevo salón 💅" on the platform owner's phone (Beauty Mafia Admin app). After the response, and
         // notifyNewShop never throws: a push problem can never break a sign-up.
         try { after(() => notifyNewShop(shopId, superEmail(), TRIAL_DAYS, publicOrigin(request)).then(() => undefined)); } catch (error) { console.error("new shop push not scheduled", error); }
         let verifySent = false;
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
         }
         return ok({ slug, verify: mailReady(), verifySent, emailHint: maskEmail(email) });
       } catch (error) {
-        if ((error as { code?: string }).code === "23505") return fail("Ese correo ya tiene una barbería. Ingresa con él.", 409);
+        if ((error as { code?: string }).code === "23505") return fail("Ese correo ya tiene un salón. Ingresa con él.", 409);
         throw error;
       }
     }

@@ -40,10 +40,10 @@ type Params = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const shop = await publicShop((await params).slug);
-  if (!shop) return { title: "Barbería no encontrada" };
+  if (!shop) return { title: "Salón no encontrada" };
   return {
     title: { absolute: `${shop.shopName} · Agenda tu hora` },
-    description: `${shop.shopName}${shop.city ? `: barbería en ${shop.city}` : ""}. Elige tu barbero, tu servicio y tu hora en menos de un minuto.`,
+    description: `${shop.shopName}${shop.city ? `: salón en ${shop.city}` : ""}. Elige tu profesional, tu servicio y tu hora en menos de un minuto.`,
     openGraph: { type: "website", locale: "es_CL", siteName: shop.shopName, title: `${shop.shopName} · Agenda tu hora`, images: ["/og.jpg"] },
   };
 }
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /** The phone's browser bar takes the shop's background colour when it has its own colours. */
 export async function generateViewport({ params }: Params): Promise<Viewport> {
   const shop = await publicShop((await params).slug);
-  return { themeColor: shop ? shopLook(shop).themeColor : "#ff6a13", width: "device-width", initialScale: 1, viewportFit: "cover" };
+  return { themeColor: shop ? shopLook(shop).themeColor : "#fbeef0", width: "device-width", initialScale: 1, viewportFit: "cover" };
 }
 
 export default async function ShopHome({ params }: Params) {
@@ -82,7 +82,7 @@ export default async function ShopHome({ params }: Params) {
           ))}
         </div>
         <div className="lp-hero-text">
-          <p className="lp-kicker">BARBERÍA · {upper(settings.city)}</p>
+          <p className="lp-kicker">SALÓN · {upper(settings.city)}</p>
           <h1 className="lp-title"><span>{upper(words.join(" "))}</span>{last && <em>{upper(last)}</em>}</h1>
           {settings.tagline && <p className="lp-tagline">{settings.tagline}</p>}
         </div>
@@ -97,13 +97,13 @@ export default async function ShopHome({ params }: Params) {
           <h2 className="mf-display lp-h2">NUESTRO EQUIPO</h2>
           <div className="lp-team">
             {barbers.map((b) => (
-              <Link key={b.id} href={`${base}/reservar?barbero=${b.id}`} className="lp-barber">
+              <Link key={b.id} href={`${base}/reservar?profesional=${b.id}`} className="lp-barber">
                 <div className="lp-barber-photo">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {b.photo ? <img src={b.photo} alt={`Barbero ${b.name}`} /> : <span>{upper(b.name).slice(0, 1)}</span>}
+                  {b.photo ? <img src={b.photo} alt={`Profesional ${b.name}`} /> : <span>{upper(b.name).slice(0, 1)}</span>}
                 </div>
                 <strong>{upper(b.name.split(" ")[0])}</strong>
-                <small>{b.specialty || "Barbero"}</small>
+                <small>{b.specialty || "Profesional"}</small>
                 {b.bio && <em className="lp-barber-bio">{b.bio}</em>}
               </Link>
             ))}
@@ -138,7 +138,7 @@ export default async function ShopHome({ params }: Params) {
 
       <footer className="lp-footer">
         <span>© {new Date().getFullYear()} {settings.shopName}</span>
-        <span><Link href="/barbero">Barberos</Link> · <Link href="/admin">Administración</Link> · <Link href="/">Agenda con {PLATFORM.name}</Link></span>
+        <span><Link href="/profesional">Profesionales</Link> · <Link href="/admin">Administración</Link> · <Link href="/">Agenda con {PLATFORM.name}</Link></span>
         <LegalLinks className="lp-legal" />
       </footer>
       <FloatingWhatsApp phone={settings.whatsapp} message={`Hola ${settings.shopName}, tengo una consulta.`} />

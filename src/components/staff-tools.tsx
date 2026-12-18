@@ -1,6 +1,6 @@
 "use client";
 
-// Agenda tools shared by the barber app (/barbero) and the owner panel (/admin):
+// Agenda tools shared by the barber app (/profesional) and the owner panel (/admin):
 //  - tap an empty slot → "Agendar aquí" (walk-in / phone booking) or "Bloquear" (lunch, trámite…)
 //  - "Recordatorios para mañana": one tap opens the barber's WhatsApp with the reminder ready
 //  - "Cambiar hora" (availability-aware) + "Avisar por WhatsApp"
@@ -115,7 +115,7 @@ function BookForm({ post, services, barbers, barberId: initialBarber, today, dat
   const [error, setError] = useState("");
   const service = services.find((s) => s.id === form.serviceId);
   const durations = [...new Set([...DURATIONS, form.duration])].sort((a, b) => a - b);
-  if (!services.length) return <p className="pk-muted">Primero agrega servicios (pestaña Servicios del panel del dueño).</p>;
+  if (!services.length) return <p className="pk-muted">Primero agrega servicios (pestaña Servicios del panel de la dueña).</p>;
   return (
     <form className="st-form" onSubmit={async (e) => {
       e.preventDefault();
@@ -128,7 +128,7 @@ function BookForm({ post, services, barbers, barberId: initialBarber, today, dat
       setBusy(false);
     }}>
       {barbers && barbers.length > 1 && (
-        <label>Barbero<select value={barberId} onChange={(e) => setBarberId(Number(e.target.value))}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        <label>Profesional<select value={barberId} onChange={(e) => setBarberId(Number(e.target.value))}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       )}
       <label>Cliente<input name="clientName" value={form.name} maxLength={100} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nombre del cliente" required autoFocus={!prefill?.name} /></label>
       <label>WhatsApp <span className="pk-muted">(opcional)</span><input name="clientPhone" type="tel" inputMode="tel" value={form.phone} maxLength={30} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+56 9 1234 5678" /></label>
@@ -216,7 +216,7 @@ function MoveSheet({ booking, post, barbers, today, onClose, onMoved }: { bookin
     <Sheet title={`Cambiar hora · ${firstName(booking.name)}`} onClose={onClose} icon={<CalendarClock size={18} className="st-accent" aria-hidden="true" />}>
       <p className="pk-hint">Ahora: <b>{shortDate(booking.date)} · {booking.time}–{booking.endTime}</b> · {booking.serviceName} ({booking.duration} min)</p>
       {barbers && barbers.length > 1 && (
-        <label>Barbero<select value={barberId} onChange={(e) => { setBarberId(Number(e.target.value)); setWhen((w) => ({ ...w, time: "" })); }}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        <label>Profesional<select value={barberId} onChange={(e) => { setBarberId(Number(e.target.value)); setWhen((w) => ({ ...w, time: "" })); }}>{barbers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
       )}
       <SlotPicker post={post} barberId={barberId} duration={booking.duration} ignoreId={booking.id} today={today} value={when} onChange={setWhen} />
       {error && <p className="pk-error">{error}</p>}
@@ -293,13 +293,13 @@ function ClientSheet({ who, post, showBarber, today, onClose, onBookAgain, say }
         {walletUrl && (
           <div className="gw-staff">
             <WalletBadge href={walletUrl} onClick={(e) => { e.preventDefault(); openWa(walletUrl); }} note="Ábrelo en el celular del cliente, o envíaselo:" />
-            <button type="button" className="pk-btn small ghost" onClick={() => openWa(waMeLink(profile.phone, `Hola ${name.replace(/^\(.*?\)\s*/, "").split(/\s+/)[0]}! Guarda tu tarjeta de sellos en Google Wallet y mira cuánto te falta para tu corte gratis: ${walletUrl}`))}><WhatsAppIcon size={14} /> Enviar tarjeta por WhatsApp</button>
+            <button type="button" className="pk-btn small ghost" onClick={() => openWa(waMeLink(profile.phone, `Hola ${name.replace(/^\(.*?\)\s*/, "").split(/\s+/)[0]}! Guarda tu tarjeta de sellos en Google Wallet y mira cuánto te falta para tu servicio gratis: ${walletUrl}`))}><WhatsAppIcon size={14} /> Enviar tarjeta por WhatsApp</button>
           </div>
         )}
         {profile.walletPass && profile.phone && <WalletNotice profile={profile} post={post} say={say} onSent={(at, by) => setProfile({ ...profile, lastNotice: { at, by }, noticedToday: true })} />}
         {profile.stats.next && <p className="pk-hint st-next"><CalendarClock size={14} aria-hidden="true" /> Próxima: <b>{shortDate(profile.stats.next.date)} {profile.stats.next.time}</b> · {profile.stats.next.serviceName}</p>}
         <label className="st-note"><span><NotebookPen size={14} aria-hidden="true" /> Notas privadas <small>(solo las ve el equipo)</small></span>
-          <textarea className="pk-textarea" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej: degradado bajo con el 1, alérgico a la loción, prefiere la tarde" />
+          <textarea className="pk-textarea" rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej: le gusta el largo almendra, alérgica al látex, prefiere la tarde" />
         </label>
         <div className="st-row">
           <button type="button" className="pk-btn small ghost" disabled={saving || note === profile.note} onClick={async () => {
@@ -340,7 +340,7 @@ const noticeWhen = (iso: string) => new Date(iso).toLocaleString("es-CL", { day:
  */
 function WalletNotice({ profile, post, say, onSent }: { profile: Profile; post: Post; say: (t: string) => void; onSent: (at: string, by: string) => void }) {
   const [open, setOpen] = useState(false);
-  const [text, setText] = useState(`¡Te extrañamos! Pasa a cortarte 💈 Reserva aquí: ${profile.bookUrl ?? ""}`.trim());
+  const [text, setText] = useState(`¡Te extrañamos! Pasa a cortarte 💅 Reserva aquí: ${profile.bookUrl ?? ""}`.trim());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const blocked = Boolean(profile.noticedToday);
@@ -507,9 +507,9 @@ export function EarningsView({ post, owner, stamp }: { post: Post; owner: boolea
       <p className="pk-hint">Mes anterior: <b>{price(data.prevMonth.total)}</b> ({cuts(data.prevMonth.count)}). Se suma lo cobrado en cada cita marcada como <b>Realizada</b> (o su precio si no se anotó el pago).</p>
       {data.unmarked > 0 && <div className="pk-banner st-banner">{data.unmarked === 1 ? "Hay 1 cita pasada" : `Hay ${data.unmarked} citas pasadas`} de este mes sin marcar como <b>Realizada</b>: márcalas en la Lista para que se sumen.</div>}
       {owner && data.perBarber.length > 0 && (<>
-        <h4 className="st-h4">Por barbero</h4>
+        <h4 className="st-h4">Por profesional</h4>
         <div className="st-table" role="table">
-          <div role="row" className="th"><span>Barbero</span><span>Hoy</span><span>Semana</span><span>Mes</span></div>
+          <div role="row" className="th"><span>Profesional</span><span>Hoy</span><span>Semana</span><span>Mes</span></div>
           {data.perBarber.map((b) => (
             <div role="row" key={b.barberId}><span>{b.name}<small>{cuts(b.month.count)} · comisión {price(b.commissionMonth)}</small></span><span>{price(b.day.total)}</span><span>{price(b.week.total)}</span><span><b>{price(b.month.total)}</b></span></div>
           ))}

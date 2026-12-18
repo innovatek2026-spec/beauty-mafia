@@ -9,7 +9,7 @@ import { formatPrice, longDate } from "./time";
 export const CARD_W = 1080;
 export const CARD_H = 1350;
 const TOP_H = 902;
-const ORANGE = "#f26b1d";
+const ORANGE = "#b98a2e"; // Beauty Mafia gold (name kept)
 
 export type CardData = {
   shopName: string;
@@ -72,14 +72,14 @@ export async function renderCard(d: CardData, init?: ResponseInit) {
 
   return new ImageResponse(
     (
-      <div style={{ width: CARD_W, height: CARD_H, display: "flex", position: "relative", overflow: "hidden", background: "#131a2b", fontFamily: "Archivo" }}>
-        {/* orange top */}
-        <div style={{ position: "absolute", left: 0, top: 0, width: CARD_W, height: TOP_H, display: "flex", backgroundImage: "linear-gradient(165deg, #f37b2b 0%, #ea6a1e 40%, #d9581a 100%)" }} />
-        <div style={{ position: "absolute", left: 0, top: 0, width: CARD_W, height: TOP_H, display: "flex", backgroundImage: "radial-gradient(circle at 66% 36%, rgba(255,196,140,0.85) 0%, rgba(255,160,90,0.35) 22%, rgba(255,140,60,0) 45%)" }} />
+      <div style={{ width: CARD_W, height: CARD_H, display: "flex", position: "relative", overflow: "hidden", background: "#fff8f6", fontFamily: "Archivo" }}>
+        {/* blush/rose top */}
+        <div style={{ position: "absolute", left: 0, top: 0, width: CARD_W, height: TOP_H, display: "flex", backgroundImage: "linear-gradient(165deg, #f8dfe4 0%, #eaa9bd 50%, #d98aa3 100%)" }} />
+        <div style={{ position: "absolute", left: 0, top: 0, width: CARD_W, height: TOP_H, display: "flex", backgroundImage: "radial-gradient(circle at 66% 36%, rgba(255,236,214,0.85) 0%, rgba(232,196,140,0.35) 22%, rgba(232,196,140,0) 45%)" }} />
         {/* darker band behind the ghost name */}
-        <div style={{ position: "absolute", left: 0, top: 600, width: CARD_W, height: TOP_H - 600, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(95,32,12,0.30) 0%, rgba(70,24,14,0.62) 100%)" }} />
+        <div style={{ position: "absolute", left: 0, top: 600, width: CARD_W, height: TOP_H - 600, display: "flex", backgroundImage: "linear-gradient(180deg, rgba(120,50,70,0.10) 0%, rgba(120,50,70,0.28) 100%)" }} />
         {/* ghost name */}
-        <div style={{ position: "absolute", left: -40, top: 572, display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: ghostSize, lineHeight: 1, letterSpacing: -4, color: "rgba(255,226,206,0.17)", whiteSpace: "nowrap" }}>{name}</div>
+        <div style={{ position: "absolute", left: -40, top: 572, display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: ghostSize, lineHeight: 1, letterSpacing: -4, color: "rgba(255,255,255,0.28)", whiteSpace: "nowrap" }}>{name}</div>
 
         {/* barber */}
         {photo ? (
@@ -93,27 +93,27 @@ export async function renderCard(d: CardData, init?: ResponseInit) {
 
         {/* vertical name, read bottom to top */}
         <div style={{ position: "absolute", left: 125 - vertical / 2, top: 512 - 90, width: vertical, height: 180, display: "flex", alignItems: "center", justifyContent: "flex-start", transform: "rotate(-90deg)" }}>
-          <div style={{ display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: nameSize, lineHeight: 1, letterSpacing: 2, color: "#fbf7f2", whiteSpace: "nowrap", textShadow: "0 6px 28px rgba(80,20,0,0.25)" }}>{name}</div>
+          <div style={{ display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: nameSize, lineHeight: 1, letterSpacing: 2, color: "#fbf7f2", whiteSpace: "nowrap", textShadow: "0 6px 28px rgba(120,40,70,0.30)" }}>{name}</div>
         </div>
 
         {/* shop name */}
         <div style={{ position: "absolute", left: 70, top: 70, display: "flex", fontFamily: "Barlow", fontWeight: 700, fontSize: 55, lineHeight: 1, letterSpacing: -0.5, color: "#ffffff" }}>{d.shopName}</div>
 
-        {/* navy panel */}
-        <div style={{ position: "absolute", left: 0, top: TOP_H, width: CARD_W, height: CARD_H - TOP_H, display: "flex", flexDirection: "column", backgroundImage: "linear-gradient(180deg, #171e31 0%, #121829 100%)", borderTop: `7px solid ${ORANGE}`, padding: "48px 70px 0 70px" }}>
+        {/* ivory panel */}
+        <div style={{ position: "absolute", left: 0, top: TOP_H, width: CARD_W, height: CARD_H - TOP_H, display: "flex", flexDirection: "column", backgroundImage: "linear-gradient(180deg, #fffaf8 0%, #fbeef0 100%)", borderTop: `7px solid ${ORANGE}`, padding: "48px 70px 0 70px" }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             <div style={{ width: 58, height: 58, borderRadius: 29, background: ORANGE, display: "flex", alignItems: "center", justifyContent: "center" }}>
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
             </div>
-            <div style={{ display: "flex", marginLeft: 22, fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 38, letterSpacing: 1, color: "#f57b2e" }}>CITA AGENDADA</div>
+            <div style={{ display: "flex", marginLeft: 22, fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 38, letterSpacing: 1, color: "#c2557a" }}>CITA AGENDADA</div>
           </div>
           <div style={{ display: "flex", alignItems: "flex-end", marginTop: 14 }}>
-            <div style={{ display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 158, lineHeight: 1, letterSpacing: -2, color: "#f4f1ec" }}>{clock}</div>
-            <div style={{ display: "flex", marginLeft: 26, marginBottom: 14, fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 44, color: "#f57b2e" }}>{half}</div>
+            <div style={{ display: "flex", fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 158, lineHeight: 1, letterSpacing: -2, color: "#2a1a20" }}>{clock}</div>
+            <div style={{ display: "flex", marginLeft: 26, marginBottom: 14, fontFamily: "ArchivoX", fontStyle: "italic", fontWeight: 900, fontSize: 44, color: "#b98a2e" }}>{half}</div>
           </div>
-          <div style={{ display: "flex", marginTop: 16, fontFamily: "ArchivoX", fontWeight: 900, fontSize: 44, lineHeight: 1.1, letterSpacing: 0.5, color: "#f4f1ec", whiteSpace: "nowrap" }}>{day}</div>
-          <div style={{ display: "flex", marginTop: 28, fontSize: 28, lineHeight: 1.2, color: "rgba(244,241,236,0.62)", whiteSpace: "nowrap", overflow: "hidden" }}>
-            <span style={{ fontWeight: 700, color: "#f4f1ec" }}>{d.serviceName}</span>
+          <div style={{ display: "flex", marginTop: 16, fontFamily: "ArchivoX", fontWeight: 900, fontSize: 44, lineHeight: 1.1, letterSpacing: 0.5, color: "#2a1a20", whiteSpace: "nowrap" }}>{day}</div>
+          <div style={{ display: "flex", marginTop: 28, fontSize: 28, lineHeight: 1.2, color: "rgba(42,26,32,0.62)", whiteSpace: "nowrap", overflow: "hidden" }}>
+            <span style={{ fontWeight: 700, color: "#2a1a20" }}>{d.serviceName}</span>
             <span style={{ marginLeft: 8 }}>{`con ${firstName(d.barberName)} · ${formatPrice(d.price)}${d.place ? ` · ${d.place}` : ""}`}</span>
           </div>
         </div>

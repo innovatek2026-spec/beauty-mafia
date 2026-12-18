@@ -12,13 +12,13 @@ export const metadata: Metadata = {
 };
 
 const COOKIES = [
-  { name: "bm_owner", who: "Dueños, en el panel /admin", why: "Mantener la sesión del panel de la barbería abierta.", life: "30 días, o hasta que cierres sesión" },
-  { name: "bm_barber", who: "Barberos que entran a su agenda desde el navegador (/barbero)", why: "Mantener la sesión del barbero abierta.", life: "30 días, o hasta que cierres sesión" },
+  { name: "bm_owner", who: "Dueños, en el panel /admin", why: "Mantener la sesión del panel del salón abierto.", life: "30 días, o hasta que cierres sesión" },
+  { name: "bm_barber", who: "Profesionales que entran a su agenda desde el navegador (/profesional)", why: "Mantener la sesión de la profesional abierta.", life: "30 días, o hasta que cierres sesión" },
 ];
 
 const STORAGE = [
   { name: "bm_client", who: "Clientes que reservan", why: "Recordar en tu propio teléfono tu nombre, WhatsApp y correo para no tener que escribirlos en tu próxima reserva. No sale de tu dispositivo salvo cuando reservas.", life: "Hasta que borres los datos del sitio en tu navegador" },
-  { name: "bm_barber_token", who: "Barberos, dentro de la app Android", why: "Mantener la sesión del barbero dentro de la app.", life: "Hasta que cierres sesión (la sesión vence a los 30 días)" },
+  { name: "bm_barber_token", who: "Profesionales, dentro de la app Android", why: "Mantener la sesión de la profesional dentro de la app.", life: "Hasta que cierres sesión (la sesión vence a los 30 días)" },
 ];
 
 /** Key names break only after "_" or ":", never in the middle of a word. */
@@ -54,7 +54,7 @@ export default function CookiesPage() {
             <tbody>{STORAGE.map((row) => <tr key={row.name}><td><Key name={row.name} /></td><td>{row.who}</td><td>{row.why}</td><td>{row.life}</td></tr>)}</tbody>
           </table>
         </div>
-        <p>La app {P} para Android guarda en el teléfono, con el mismo fin, la sesión del barbero y el identificador de notificaciones push (Firebase Cloud Messaging) para avisarle de reservas nuevas.</p>
+        <p>La app {P} para Android guarda en el teléfono, con el mismo fin, la sesión de la profesional y el identificador de notificaciones push (Firebase Cloud Messaging) para avisarle de reservas nuevas.</p>
       </Section>
 
       <Section title="4. Lo que no usamos">
@@ -63,7 +63,7 @@ export default function CookiesPage() {
           <li>Cookies de publicidad, de redes sociales o de seguimiento.</li>
           <li>Tipografías o scripts cargados desde servidores de terceros: las fuentes se sirven desde nuestro propio servidor.</li>
         </ul>
-        <p>Cuando sales de {P} hacia otro sitio (Mercado Pago para pagar, WhatsApp, Google Maps, Instagram u otras redes de la barbería), ese sitio puede usar sus propias cookies según su política.</p>
+        <p>Cuando sales de {P} hacia otro sitio (Mercado Pago para pagar, WhatsApp, Google Maps, Instagram u otras redes del salón), ese sitio puede usar sus propias cookies según su política.</p>
       </Section>
 
       <Section title="5. Cómo borrarlas">

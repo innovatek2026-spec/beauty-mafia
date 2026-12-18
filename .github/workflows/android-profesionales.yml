@@ -1,0 +1,125 @@
+name: Android · Beauty Mafia Profesionales (APK)
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/android-profesionales.yml", "src/app/icon.png"]
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: "Dirección que abre la app (vacío = la de mobile/capacitor.config.json)"
+        required: false
+        default: ""
+      google_services_url:
+        description: "Opcional: enlace temporal a un google-services.json (solo si falta el secret GOOGLE_SERVICES_JSON)"
+        required: false
+        default: ""
+      signing_url:
+        description: "Opcional: enlace temporal al JSON de la llave estable {p12 (base64), password} (si falta el secret STAFF_SIGNING_JSON)"
+        required: false
+        default: ""
+
+concurrency:
+  group: android-profesionales-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # GitHub's Ubuntu runners come with the Android SDK; Gradle downloads any missing platform itself.
+      - name: Android SDK licenses
+        run: |
+          SDKM=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$SDKM" --licenses > /dev/null || true
+
+      - name: ImageMagick (app icons)
+        run: command -v convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      # Native push (Firebase) only when the repository has the secret GOOGLE_SERVICES_JSON (google-services.json
+      # of a Firebase Android app with package cl.beautymafia.profesionales). Without it the APK builds the same,
+      # and the app checks for new bookings itself (every minute open, ~15 min in the background).
+      - name: Firebase config (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_URL: ${{ github.event.inputs.google_services_url }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            if printf '%s' "$GOOGLE_SERVICES_JSON" | head -c 1 | grep -q '{'; then printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json; else printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > google-services.json; fi
+            echo "Firebase: on"
+          elif [ -n "$GOOGLE_SERVICES_URL" ]; then
+            curl -fsSL --max-time 60 "$GOOGLE_SERVICES_URL" -o google-services.json
+            node -e "JSON.parse(require('fs').readFileSync('google-services.json','utf8'))"
+            echo "Firebase: on (temporary link)"
+          else
+            echo "Firebase: off (no GOOGLE_SERVICES_JSON secret)"
+          fi
+
+      # Stable signing key, so each new APK installs as an update of the previous one. Without it the APK is
+      # signed with the runner's throwaway debug key.
+      - name: Stable signing key (optional)
+        env:
+          SIGNING_JSON: ${{ secrets.STAFF_SIGNING_JSON }}
+          SIGNING_URL: ${{ github.event.inputs.signing_url }}
+        run: |
+          if [ -n "$SIGNING_JSON" ]; then printf '%s' "$SIGNING_JSON" > /tmp/signing.json;
+          elif [ -n "$SIGNING_URL" ]; then curl -fsSL --max-time 60 "$SIGNING_URL" -o /tmp/signing.json;
+          else echo "Signing: throwaway debug key"; exit 0; fi
+          mkdir -p signing
+          node -e "const j=JSON.parse(require('fs').readFileSync('/tmp/signing.json','utf8'));require('fs').writeFileSync('signing/beauty-staff.p12',Buffer.from(j.p12,'base64'));require('fs').writeFileSync('/tmp/kp',j.password)"
+          PASS=$(cat /tmp/kp); echo "::add-mask::$PASS"; echo "BM_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          rm -f /tmp/signing.json /tmp/kp
+          echo "Signing: stable key"
+
+      - name: Create Android project
+        env:
+          BM_SERVER_URL: ${{ github.event.inputs.server_url }}
+        run: |
+          npm run config
+          npx cap add android
+          bash scripts/prepare-android.sh
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          mkdir -p ../dist
+          cp app/build/outputs/apk/debug/app-debug.apk ../dist/BeautyMafia-Profesionales-debug.apk
+
+      - name: Check APK (package, label, certificate)
+        run: |
+          AAPT=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging dist/BeautyMafia-Profesionales-debug.apk | grep -E "^package:|^application-label:|^launchable-activity:"
+          "$AAPT" dump badging dist/BeautyMafia-Profesionales-debug.apk | grep -q "name='cl.beautymafia.profesionales'"
+          APKSIGNER=$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs dist/BeautyMafia-Profesionales-debug.apk | grep -E "certificate DN|SHA-256" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeautyMafia-Profesionales-APK
+          path: mobile/dist/BeautyMafia-Profesionales-debug.apk
+          if-no-files-found: error
+          retention-days: 30

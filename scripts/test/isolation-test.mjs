@@ -90,16 +90,16 @@ async function setupShop(tag) {
   check(`${tag}: no central WhatsApp bot settings in the panel`, admin.data?.whatsapp === null, admin.data?.whatsapp);
   check(`${tag}: owner panel loads its own shop`, admin.status === 200 && admin.data.settings.slug === slug, admin.data);
   check(`${tag}: new shop is on a 3-day trial`, admin.data?.billing?.status === "trial" && admin.data.billing.trialDaysLeft >= 2 && admin.data.billing.trialDaysLeft <= 3, admin.data?.billing);
-  check(`${tag}: new shop starts with its own default services`, admin.data?.services?.length === 3, admin.data?.services?.length);
+  check(`${tag}: new shop starts with its own default services`, admin.data?.services?.length === 7, admin.data?.services?.length); // "Salón de belleza" catalog (no businessType sent)
   // photo
   const form = new FormData();
   form.append("file", new Blob([PNG], { type: "image/png" }), "foto.png");
   const up = await owner.req("POST", "/api/admin/upload", form);
   check(`${tag}: owner uploads a photo`, up.status === 200 && up.data?.id, up.data);
   const barberEmail = `barber-${RUN}-${tag.toLowerCase()}@example.com`;
-  const badBarber = await owner.post("/api/admin", { action: "saveBarber", name: `Barbero ${tag}`, schedule: allWeek, phone: "12345" });
+  const badBarber = await owner.post("/api/admin", { action: "saveBarber", name: `Profesional ${tag}`, schedule: allWeek, phone: "12345" });
   check(`${tag}: barber WhatsApp must be a Chilean mobile`, badBarber.status === 400 && /celular chileno/.test(badBarber.data?.error || ""), badBarber.data);
-  const saveBarber = await owner.post("/api/admin", { action: "saveBarber", name: `Barbero ${tag}`, specialty: "Fades", bio: "Bio", photoId: up.data?.id, schedule: allWeek, email: barberEmail, password: "barbero-123", active: true, phone: "+56 9 4000 000" + (tag === "A" ? "1" : "2") });
+  const saveBarber = await owner.post("/api/admin", { action: "saveBarber", name: `Profesional ${tag}`, specialty: "Fades", bio: "Bio", photoId: up.data?.id, schedule: allWeek, email: barberEmail, password: "profesional-123", active: true, phone: "+56 9 4000 000" + (tag === "A" ? "1" : "2") });
   check(`${tag}: owner adds a barber with login`, saveBarber.status === 200, saveBarber.data);
   admin = await owner.get("/api/admin");
   const barber = admin.data.barbers[0];
@@ -121,7 +121,7 @@ async function setupShop(tag) {
   const blocks = admin.data.blocks.filter((b) => b.barberId === barber.id);
   // barber login
   const barberClient = new Client(`barber${tag}`);
-  const login = await barberClient.post("/api/barber/auth", { email: barberEmail, password: "barbero-123", app: true });
+  const login = await barberClient.post("/api/barber/auth", { email: barberEmail, password: "profesional-123", app: true });
   check(`${tag}: barber logs in (app mode returns a token)`, login.status === 200 && typeof login.data?.token === "string", login.data);
   const appClient = new Client(`app${tag}`);
   appClient.bearer = login.data?.token || "";
@@ -132,30 +132,44 @@ async function main() {
   console.log(`Testing ${BASE} (run ${RUN})`);
   const anon = new Client("anon");
   const health = await anon.get("/api/health");
-  check("health: platform schema ready", health.status === 200 && health.data?.ok && health.data.schema === "bm_saas", health.data);
+  check("health: platform schema ready", health.status === 200 && health.data?.ok && health.data.schema === "bty_saas", health.data);
   const landing = await anon.get("/");
   check("landing page with 'Prueba 3 días gratis'", landing.status === 200 && String(landing.data).includes("Prueba 3 días gratis"));
   const html = String(landing.data).replace(/<!-- -->/g, "");
-  check("landing: 'Ver demo en vivo' → /barber-mafia", html.includes("Ver demo en vivo") && html.includes('href="/barber-mafia"'));
-  check("landing: product video (muted, playsinline, loop) with poster", /<video[^>]*demo-producto\.mp4/.test(html) && /playsInline|playsinline/.test(html) && html.includes("demo-producto.webp"));
+  check("landing: 'Ver demo en vivo' → /beauty-mafia-demo", html.includes("Ver demo en vivo") && html.includes('href="/beauty-mafia-demo"'));
+  check("landing: the six business types", ["Salón de belleza", "Nail Studio", "Beauty Studio", "Centro de estética", "Brow Studio", "Lash &amp; Brow Studio"].every((t) => html.includes(t)));
   check("landing: FAQ section and 'IVA incluido'", html.includes("PREGUNTAS FRECUENTES") && html.includes("Precios finales, IVA incluido"));
-  // Prices from Cristian (2026-12-16): Individual 19.990 / 99.990 / 179.990, Barbería 39.990 / 149.990 / 269.990.
-  check("landing: both plan tiers with their prices", ["$19.990", "$99.990", "$179.990", "$39.990", "$149.990", "$269.990"].every((p) => html.includes(p)) && html.includes("Barberos ilimitados") && html.includes("1 barbero"));
-  check("landing: savings vs. the same tier's monthly (Individual $19.950 / $59.890, Barbería $89.950 / $209.890) and 'Más conveniente'",
+  // Prices from Cristian (2026-12-16): Individual 19.990 / 99.990 / 179.990, Salón 39.990 / 149.990 / 269.990.
+  check("landing: both plan tiers with their prices", ["$19.990", "$99.990", "$179.990", "$39.990", "$149.990", "$269.990"].every((p) => html.includes(p)) && html.includes("Profesionales ilimitadas") && html.includes("1 profesional"));
+  check("landing: savings vs. the same tier's monthly (Individual $19.950 / $59.890, Salón $89.950 / $209.890) and 'Más conveniente'",
     html.includes("Más conveniente") && ["Ahorras $19.950 (17%)", "Ahorras $59.890 (25%)", "Ahorras $89.950 (37%)", "Ahorras $209.890 (44%)"].every((t) => html.includes(t)), ["$19.950", "$59.890", "$89.950", "$209.890"].map((t) => html.includes(t)));
   check("landing: WhatsApp contact buttons (wa.me/56940715343 with text)", html.includes("https://wa.me/56940715343?text=Hola%2C%20quiero%20saber"));
-  const video = await fetch(`${BASE}/landing/demo-producto.mp4`, { method: "HEAD" });
-  check("landing video file served", video.status === 200);
-  const demo = await anon.get("/barber-mafia");
-  check("demo shop page (/barber-mafia) renders", demo.status === 200 && String(demo.data).includes("Agendar cita"), demo.status);
+  const video = await fetch(`${BASE}/clips/manicura.jpg`, { method: "HEAD" });
+  check("landing business poster served", video.status === 200);
+  const demo = await anon.get("/beauty-mafia-demo");
+  check("demo shop page (/beauty-mafia-demo) renders", demo.status === 200 && String(demo.data).includes("Agendar cita"), demo.status);
   const legacy = await anon.get("/reservar?tel=%2B56912345678&nombre=Ana");
-  check("old /reservar redirects to /barber-mafia/reservar keeping the query", [307, 308].includes(legacy.status) && (legacy.headers.get("location") || "").includes("/barber-mafia/reservar?tel=%2B56912345678&nombre=Ana"), legacy.headers.get("location"));
-  const demoBook = await anon.get("/barber-mafia/reservar");
+  check("old /reservar redirects to /beauty-mafia-demo/reservar keeping the query", [307, 308].includes(legacy.status) && (legacy.headers.get("location") || "").includes("/beauty-mafia-demo/reservar?tel=%2B56912345678&nombre=Ana"), legacy.headers.get("location"));
+  const demoBook = await anon.get("/beauty-mafia-demo/reservar");
   check("demo booking page renders", demoBook.status === 200);
   check("unknown shop slug → 404", (await anon.get(`/no-existe-${RUN}`)).status === 404);
 
   const A = await setupShop("A");
   const B = await setupShop("B");
+  console.log("— business type at sign-up (Beauty Mafia)");
+  {
+    const c = new Client();
+    const em = `biz-${RUN}@example.com`;
+    const bad = await c.post("/api/admin/auth", { action: "signup", shopName: `Biz bad ${RUN}`, city: "Prueba", email: em, password: "clave-segura-123", accept: true, whatsapp: "+56987654321", businessType: "barberia" });
+    check("unknown business type refused", bad.status === 400, bad.data);
+    const okr = await c.post("/api/admin/auth", { action: "signup", shopName: `Lash ${RUN}`, city: "Prueba", email: em, password: "clave-segura-123", accept: true, whatsapp: "+56987654321", businessType: "lash_brow" });
+    check("lash & brow studio created", okr.status === 200 && okr.data?.slug, okr.data);
+    const ad = await c.get("/api/admin");
+    const names = (ad.data?.services ?? []).map((x) => x.name);
+    check("lash & brow catalog seeded (7, with volumen ruso)", names.length === 7 && names.includes("Extensión volumen ruso"), names);
+    check("business type stored", ad.data?.settings?.businessType === "lash_brow", ad.data?.settings?.businessType);
+    check("lash & brow tagline", ad.data?.settings?.tagline === "Pestañas y cejas de impacto", ad.data?.settings?.tagline);
+  }
   check("A and B got different slugs", A.slug && B.slug && A.slug !== B.slug);
 
   console.log("— owner isolation");
@@ -187,7 +201,7 @@ async function main() {
     check(`${t}: cannot use the other shop's photo`, created && created.photoId === null, created);
     if (created) await me.owner.post("/api/admin", { action: "deleteBarber", id: created.id, force: true });
     const theirs = await other.owner.get("/api/admin");
-    check(`${t}: other shop's barber untouched`, theirs.data.barbers.some((b) => b.id === other.barber.id && b.name === `Barbero ${other.tag}`), theirs.data.barbers);
+    check(`${t}: other shop's barber untouched`, theirs.data.barbers.some((b) => b.id === other.barber.id && b.name === `Profesional ${other.tag}`), theirs.data.barbers);
     check(`${t}: other shop's service untouched`, theirs.data.services.some((s) => s.id === other.service.id && s.name !== "Hackeado"));
     check(`${t}: other shop's booking untouched`, theirs.data.bookings.some((b) => b.id === other.booking.id && b.status === "confirmada" && !b.barberConfirmed));
     check(`${t}: other shop's block untouched`, theirs.data.blocks.some((b) => b.id === other.block?.id));
@@ -210,7 +224,7 @@ async function main() {
     r = await anon.post("/api/bookings", { barberId: A.barber.id, serviceId: A.service.id, date: A.date, time: "12:00", name: "Sin tienda", phone: "+56944444444" });
     check("booking without a shop → 404", r.status === 404, r.data);
     const pageA = await anon.get(`/${A.slug}`);
-    check("shop A page shows A's barber, not B's", pageA.status === 200 && String(pageA.data).includes(`BARBERO`) && !String(pageA.data).includes(`Test B ${RUN}`));
+    check("shop A page shows A's barber, not B's", pageA.status === 200 && String(pageA.data).includes(`PROFESIONAL`) && !String(pageA.data).includes(`Test B ${RUN}`));
     const card = await fetch(`${BASE}/api/card/${A.booking.code}.png`);
     check("booking card PNG renders", card.status === 200 && (card.headers.get("content-type") || "").includes("image/png"), card.status);
   }
@@ -227,7 +241,7 @@ async function main() {
       r = await client.post("/api/barber", { action: "setBookingStatus", id: other.booking.id, status: "cancelada" });
       check(`${t}: cannot cancel the other shop's booking`, r.status === 400, r.data);
       await client.post("/api/barber", { action: "deleteBlock", id: other.block?.id });
-      r = await client.post("/api/barber", { action: "saveProfile", name: `Barbero ${me.tag}`, specialty: "Fades", bio: "Bio", photoId: other.photoId });
+      r = await client.post("/api/barber", { action: "saveProfile", name: `Profesional ${me.tag}`, specialty: "Fades", bio: "Bio", photoId: other.photoId });
       const again = await client.get("/api/barber");
       check(`${t}: cannot take the other shop's photo`, again.data.barber.photoId === me.photoId, again.data.barber);
       const poll = await client.get("/api/barber/poll?after=1");
@@ -243,21 +257,21 @@ async function main() {
 
   console.log("— barber profile, schedule and confirm flow");
   {
-    let r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Barbero A Editado", specialty: "Navaja", bio: "Nueva bio", photoId: A.photoId });
+    let r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Profesional A Editado", specialty: "Navaja", bio: "Nueva bio", photoId: A.photoId });
     check("barber edits own name/specialty/info", r.status === 200, r.data);
     const sched = allWeek.map((d, i) => (i === 1 ? { open: true, start: "11:00", end: "19:00", breaks: [{ start: "14:00", end: "15:00" }] } : d));
     r = await A.appClient.post("/api/barber", { action: "saveSchedule", schedule: sched });
     const me = await A.appClient.get("/api/barber");
     check("barber edits own schedule (hours, days, breaks)", r.status === 200 && me.data.barber.schedule[1].start === "11:00" && me.data.barber.schedule[1].breaks.length === 1, me.data.barber.schedule[1]);
-    check("barber's new name shows to the owner", (await A.owner.get("/api/admin")).data.barbers.some((b) => b.name === "Barbero A Editado"));
+    check("barber's new name shows to the owner", (await A.owner.get("/api/admin")).data.barbers.some((b) => b.name === "Profesional A Editado"));
     r = await A.appClient.post("/api/barber", { action: "addBlock", startDate: chileDate(30), reason: "día libre" });
     check("barber adds own day off", r.status === 200, r.data);
     // The barber's own WhatsApp, edited in his app (the owner set it first).
-    r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Barbero A Editado", specialty: "Navaja", bio: "Nueva bio", photoId: A.photoId, phone: "9 7777 6666" });
+    r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Profesional A Editado", specialty: "Navaja", bio: "Nueva bio", photoId: A.photoId, phone: "9 7777 6666" });
     check("barber edits own WhatsApp (normalized +569…)", r.status === 200 && (await A.appClient.get("/api/barber")).data.barber.phone === "+56977776666", r.data);
-    r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Barbero A Editado", phone: "abc" });
+    r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Profesional A Editado", phone: "abc" });
     check("barber's invalid WhatsApp is refused", r.status === 400, r.data);
-    r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Barbero A Editado", specialty: "Navaja", bio: "Nueva bio", photoId: A.photoId });
+    r = await A.appClient.post("/api/barber", { action: "saveProfile", name: "Profesional A Editado", specialty: "Navaja", bio: "Nueva bio", photoId: A.photoId });
     check("older app without the phone field keeps the saved WhatsApp", r.status === 200 && (await A.appClient.get("/api/barber")).data.barber.phone === "+56977776666", r.data);
     check("owner sees the barber's WhatsApp", (await A.owner.get("/api/admin")).data.barbers.some((b) => b.phone === "+56977776666"));
     // The shop's page: WhatsApp buttons use the shop's own number.
@@ -464,9 +478,9 @@ async function toolsAndSecurity(A, B, anon) {
     const bcode = mailCode(barberEmail, "contraseña");
     check("barber: '¿Olvidaste tu contraseña?' sends a code", r.status === 200 && bcode.length === 6, r.data);
     const bc = new Client("b2");
-    r = await bc.post("/api/barber/auth", { action: "reset", email: barberEmail, code: bcode, password: "barbero-456" });
+    r = await bc.post("/api/barber/auth", { action: "reset", email: barberEmail, code: bcode, password: "profesional-456" });
     check("barber: reset signs in", r.status === 200 && (await bc.get("/api/barber")).status === 200, r.data);
-    r = await new Client("b3").post("/api/barber/auth", { email: barberEmail, password: "barbero-456" });
+    r = await new Client("b3").post("/api/barber/auth", { email: barberEmail, password: "profesional-456" });
     check("barber: logs in with the new password", r.status === 200, r.data);
   }
   const attacker = { "X-Forwarded-For": `203.0.113.${Math.floor(Math.random() * 200) + 1}` };
@@ -480,7 +494,7 @@ async function toolsAndSecurity(A, B, anon) {
   check("owner: the lock is per IP (the real owner elsewhere still gets in)", r.status === 200, r.data);
   const bstat = [];
   for (let i = 0; i < 5; i++) bstat.push((await atk.req("POST", "/api/barber/auth", { email: `barber-${RUN}-b@example.com`, password: `mala-${i}` }, attacker)).status);
-  r = await atk.req("POST", "/api/barber/auth", { email: `barber-${RUN}-b@example.com`, password: "barbero-123" }, attacker);
+  r = await atk.req("POST", "/api/barber/auth", { email: `barber-${RUN}-b@example.com`, password: "profesional-123" }, attacker);
   check("barber: 5 wrong passwords lock the account for that IP", bstat[4] === 429 && r.status === 429, { bstat, last: r.status });
   const cstat = [];
   const attacker2 = { "X-Forwarded-For": "192.0.2.55" };

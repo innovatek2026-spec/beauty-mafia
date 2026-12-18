@@ -2,12 +2,12 @@ import { Pool, type PoolClient } from "pg";
 import { migrate, PLATFORM_TABLES, SCHEMA } from "./schema";
 
 // One small pool per server instance. DATABASE_URL points at this app's own Supabase Postgres.
-// The multi-tenant platform lives in its own Postgres schema (bm_saas); the old single-shop app
-// (public.bm_*) keeps working untouched until the platform replaces it.
+// Beauty Mafia lives in its own Postgres schema (bty_saas) of a database it shares with Barber Mafia
+// (bm_saas, public.bm_*), which it never touches.
 // Supabase's pooler may run in transaction mode, where a session `SET search_path` does not stick to the
 // next statement. So every statement names its schema itself: q() qualifies the platform's table names
-// (bm_shops → bm_saas.bm_shops), and tx() sets the path with SET LOCAL inside its own transaction.
-const globalPool = globalThis as unknown as { bmPool?: Pool; bmReady?: Promise<void> };
+// (bm_shops → bty_saas.bm_shops), and tx() sets the path with SET LOCAL inside its own transaction.
+const globalPool = globalThis as unknown as { btyPool?: Pool; btyReady?: Promise<void> };
 
 function sslFor(url: string) {
   if (/sslmode=disable/.test(url) || /@(127\.0\.0\.1|localhost)[:/]/.test(url)) return false;
@@ -34,31 +34,31 @@ export function poolMode(raw = process.env.DATABASE_URL ?? "") {
 }
 
 export function pool() {
-  if (!globalPool.bmPool) {
+  if (!globalPool.btyPool) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("Falta DATABASE_URL");
-    globalPool.bmPool = new Pool({ connectionString: connectionUrl(url), ssl: sslFor(url), max: 3, idleTimeoutMillis: 5_000, connectionTimeoutMillis: 15_000, allowExitOnIdle: true });
+    globalPool.btyPool = new Pool({ connectionString: connectionUrl(url), ssl: sslFor(url), max: 3, idleTimeoutMillis: 5_000, connectionTimeoutMillis: 15_000, allowExitOnIdle: true });
   }
-  return globalPool.bmPool;
+  return globalPool.btyPool;
 }
 
 const TABLE_RE = new RegExp(`(?<![\\w."])(${PLATFORM_TABLES.join("|")})(?![\\w"])`, "g");
-/** "select * from bm_shops" → "select * from bm_saas.bm_shops" (only the platform's own table names). */
+/** "select * from bm_shops" → "select * from bty_saas.bm_shops" (only the platform's own table names). */
 export const qualify = (sql: string) => sql.replace(TABLE_RE, `${SCHEMA}.$1`);
 
 /** Creates/updates the platform tables once per server instance (idempotent, one transaction). */
 export function ready() {
-  if (!globalPool.bmReady) {
-    globalPool.bmReady = (async () => {
+  if (!globalPool.btyReady) {
+    globalPool.btyReady = (async () => {
       const client = await pool().connect();
       try {
         await migrate(client);
       } finally {
         client.release();
       }
-    })().catch((error) => { globalPool.bmReady = undefined; throw error; });
+    })().catch((error) => { globalPool.btyReady = undefined; throw error; });
   }
-  return globalPool.bmReady;
+  return globalPool.btyReady;
 }
 
 export async function q<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
