@@ -44,6 +44,8 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 .mf-header[data-stack="1"]{flex-wrap:wrap;row-gap:8px}
 .mf-header[data-stack="1"] .mf-brand{flex:1 0 100%}
 .mf-header[data-stack="1"] nav{margin-left:auto}
+.mf:has(.mf-header[data-stack="1"]) .mf-barber{min-height:calc(100dvh - 104px - env(safe-area-inset-top))}
+.mf-header[data-stack="1"]{padding-bottom:6px}
 .mf-header nav{display:flex;align-items:center;gap:clamp(10px,3.6vw,18px);flex-shrink:0}
 .mf-header nav button{background:none;border:0;padding:4px 0;font-style:italic;font-size:15px;color:rgba(42,26,32,.82);position:relative}
 .mf-header nav button.active{color:#2a1a20}
