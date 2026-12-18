@@ -6,6 +6,7 @@ cd "$(dirname "$0")/../.."
 PGPORT=${PGPORT:-54331}; APPPORT=${APPPORT:-3100}; WAPORT=${WAPORT:-3999}; MPPORT=${MPPORT:-3998}
 TMP=$(mktemp -d)
 export MAIL_OUTBOX="$TMP/outbox.jsonl"; export CRON_SECRET=local-cron-secret
+export PLATFORM_ADMIN_SECRET=local-platform-admin-secret-0123456789abcdef
 touch "$MAIL_OUTBOX"
 export DATABASE_URL="postgres://postgres:postgres@127.0.0.1:${PGPORT}/postgres"
 export SUPER_PASSWORD=${SUPER_PASSWORD:-demo-password-123}
@@ -67,3 +68,5 @@ if want super; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX
 # Servicios por profesional: own services, approval by the owner, booking with her price and duration, isolation.
 if want servicios; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" node scripts/test/servicios-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi
 # (Barber Mafia's legacy central WhatsApp bot test is not run for Beauty Mafia: no legacy shop, bot off.)
+# Barber Mafia /super → Beauty Mafia: /api/platform/shops (preview, delete, log) behind PLATFORM_ADMIN_SECRET.
+if want platform; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" MP_MOCK="${PLATFORM_MP:+http://127.0.0.1:${MPPORT}}" node scripts/test/platform-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi

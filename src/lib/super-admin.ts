@@ -56,7 +56,7 @@ export const confirmationMatches = (typed: unknown, shop: { slug: string; name: 
  * unless forceMp is set. Every deletion is written to bm_admin_log.
  */
 export async function deleteShop(shopId: number, input: { confirm: unknown; forceMp?: unknown; actor: string }): Promise<{ ok: true; mpCancelled: boolean; log: number } | Fail> {
-  if (!Number.isInteger(shopId) || shopId <= 0) return { ok: false, error: "Salón no válida." };
+  if (!Number.isInteger(shopId) || shopId <= 0) return { ok: false, error: "Salón no válido." };
   const shop = await shopDeletionPreview(shopId);
   if (!shop) return { ok: false, error: "Ese salón ya no existe.", status: 404 };
   if (shop.protected) return { ok: false, error: "Este salón está protegido y no se puede eliminar.", status: 403 };
