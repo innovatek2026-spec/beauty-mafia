@@ -17,7 +17,8 @@ import { PLANS, TRIAL_DAYS, formatCLP, monthlyValue, planById, type PlanId } fro
 type Fail = { ok: false; error: string; status?: number };
 const fail = (error: string, status = 400): Fail => ({ ok: false, error, status });
 export const PAYMENTS_OFF = "Pagos aún no configurados. Escríbenos para activar tu plan por transferencia.";
-const REF_PREFIX = "bm-shop-";
+// "bty-" keeps Beauty Mafia's subscriptions apart from Barber Mafia's ("bm-shop-…") in the shared Mercado Pago account.
+const REF_PREFIX = "bty-shop-";
 
 type Row = Record<string, unknown>;
 const dateOf = (value: unknown) => {
@@ -131,7 +132,7 @@ export async function syncSubscription(shopId: number, minAgeMs = 0): Promise<{ 
   if (minAgeMs && checkedAt && Date.now() - checkedAt.getTime() < minAgeMs) return { ok: true, synced: false };
   const id = String(sub.mp_preapproval_id);
   const pre = await mp.getPreapproval(id);
-  // The subscription must be the one this shop created (external_reference "bm-shop-<id>-…").
+  // The subscription must be the one this shop created (external_reference "bty-shop-<id>-…").
   if (!String(pre.external_reference ?? "").startsWith(`${REF_PREFIX}${shopId}-`)) {
     console.error(`Preapproval ${id} does not belong to shop ${shopId}; ignored.`);
     return fail("La suscripción de Mercado Pago no corresponde a este salón.", 409);

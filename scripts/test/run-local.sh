@@ -37,6 +37,8 @@ rm -f "$TMP/fcm-key.pem"
 # The app, with the Meta credentials present (like the Vercel preview) and the central bot switch given as $1.
 # SUITES="tema super" runs only those suites (default: all).
 want() { [ -z "${SUITES:-}" ] || [[ " $SUITES " == *" $1 "* ]]; }
+# PLATFORM_MP=1: platform billing on against the fake Mercado Pago (subscription checkout checks).
+if [ -n "${PLATFORM_MP:-}" ]; then export MP_ACCESS_TOKEN=TEST-local-platform-billing-token-000; fi
 start_app() {
   ps -eo pid,args | grep -E "next-server|next start -p ${APPPORT}" | grep -v grep | awk '{print $1}' | xargs -r kill 2>/dev/null || true
   sleep 1
@@ -47,7 +49,7 @@ start_app() {
 # 1. The SaaS as deployed: no central bot (each shop/barber confirms from their own WhatsApp).
 start_app ""
 DEMO_OWNER_PASSWORD="$SUPER_PASSWORD" DEMO_STAFF_PASSWORD=profesional123 node scripts/seed-demo.mjs
-if want isolation; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" CRON_SECRET="$CRON_SECRET" SUPER_EMAIL=cristian.chavarria26@gmail.com WA_SENT="$TMP/sent.jsonl" node scripts/test/isolation-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi
+if want isolation; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" CRON_SECRET="$CRON_SECRET" SUPER_EMAIL=cristian.chavarria26@gmail.com WA_SENT="$TMP/sent.jsonl" MP_MOCK="${PLATFORM_MP:+http://127.0.0.1:${MPPORT}}" node scripts/test/isolation-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi
 # Caja, productos, clientes que no vuelven, sellos, /cita, abono (mock Mercado Pago), planes Individual.
 if want mejoras2; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" MP_MOCK="http://127.0.0.1:${MPPORT}" node scripts/test/mejoras2-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi
 # Google Wallet loyalty pass (fake Wallet API): class per shop, object per client, updates, isolation.

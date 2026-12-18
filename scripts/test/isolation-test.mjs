@@ -314,6 +314,19 @@ async function main() {
       check("pending Mercado Pago subscription recorded for shop A", billing.mp?.status === "pending" && billing.mp.plan === "mensual", billing.mp);
     }
     if (r.status === 200) console.log(`    MP checkout created: ${r.data.url.split("?")[0]}…`);
+    if (r.status === 200 && process.env.MP_MOCK) {
+      // PLATFORM_MP=1 run: the subscription sent to the fake Mercado Pago (Salón Mensual).
+      const sent = await (await fetch(`${process.env.MP_MOCK}/_last_preapproval`)).json();
+      check("MP subscription: Beauty reference, Salón Mensual $39.990 CLP monthly, back to /admin?pago=mp",
+        /^bty-shop-\d+-mensual-\d+$/.test(sent?.external_reference || "") && sent.auto_recurring?.transaction_amount === 39990 && sent.auto_recurring?.currency_id === "CLP"
+          && sent.auto_recurring?.frequency === 1 && sent.auto_recurring?.frequency_type === "months" && /\/admin\?pago=mp$/.test(sent.back_url || "") && /^Beauty Mafia Salón Mensual · /.test(sent.reason || "") && sent.status === "pending", sent);
+      const ind = await A.owner.post("/api/admin", { action: "checkout", plan: "individual_anual", payerEmail: payer });
+      const sent2 = await (await fetch(`${process.env.MP_MOCK}/_last_preapproval`)).json();
+      check("MP subscription: Individual Anual $179.990 every 12 months (or refused when shop A has >1 active professional)",
+        (ind.status === 200 && sent2.auto_recurring?.transaction_amount === 179990 && sent2.auto_recurring?.frequency === 12) || ind.status === 409, { status: ind.status, sent2 });
+      const sync = await A.owner.post("/api/admin", { action: "syncBilling" });
+      check("MP sync of the pending subscription answers 200 (ref matches the shop)", sync.status === 200, sync.data);
+    }
     const bad = await A.owner.post("/api/admin", { action: "checkout", plan: "gratis", payerEmail: "comprador@example.com" });
     check("checkout refuses an unknown plan", bad.status === 400 || bad.status === 503, bad.data);
   }

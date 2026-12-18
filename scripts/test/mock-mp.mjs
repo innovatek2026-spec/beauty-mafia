@@ -8,6 +8,8 @@ import { createHash } from "node:crypto";
 
 const port = Number(process.argv[2] || 3998);
 const prefs = [];
+const preapprovals = new Map(); // platform subscriptions (preapproval API)
+let lastPreapproval = null;
 const payments = new Map();
 let nextPayment = 9000001;
 
@@ -28,6 +30,7 @@ createServer(async (req, res) => {
     payments.set(String(id), { id, status: body.status || "approved", external_reference: body.external_reference, transaction_amount: body.amount, currency_id: body.currency || "CLP", collector_id: Number(collector), date_approved: new Date().toISOString() });
     return send(res, 200, { id });
   }
+  if (url.pathname === "/_last_preapproval") return send(res, 200, lastPreapproval);
   if (url.pathname === "/_last") return send(res, 200, prefs[prefs.length - 1] ?? null);
   const token = (req.headers.authorization || "").replace(/^Bearer /, "");
   const user = userOf(token);
@@ -47,5 +50,20 @@ createServer(async (req, res) => {
     const p = payments.get(one[1]);
     return p && String(p.collector_id) === user ? send(res, 200, p) : send(res, 404, { message: "not_found" });
   }
+  // Platform billing (Mercado Pago Suscripciones): create pending, read, cancel, list charges.
+  if (url.pathname === "/preapproval" && req.method === "POST") {
+    const id = `pre${preapprovals.size + 1}${Date.now().toString(36)}`;
+    const item = { id, status: body.status || "pending", ...body, init_point: `https://www.mercadopago.cl/subscriptions/checkout?preapproval_id=${id}` };
+    preapprovals.set(id, item); lastPreapproval = item;
+    return send(res, 201, item);
+  }
+  const pre = url.pathname.match(/^\/preapproval\/([\w-]+)$/);
+  if (pre) {
+    const item = preapprovals.get(pre[1]);
+    if (!item) return send(res, 404, { message: "not_found" });
+    if (req.method === "PUT") Object.assign(item, body || {});
+    return send(res, 200, item);
+  }
+  if (url.pathname === "/authorized_payments/search") return send(res, 200, { results: [] });
   send(res, 404, { message: "unknown" });
 }).listen(port, "127.0.0.1");
