@@ -123,7 +123,12 @@ export default function Booking({ settings, services, barbers, today, closedDays
   const [step, setStep] = useState<Step>("barber");
   const [index, setIndex] = useState(presetIndex);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [serviceId, setServiceId] = useState<number | null>(services.some((s) => s.id === preset.serviceId) ? preset.serviceId : null);
+  // Each professional offers her own approved services (her price and duration) or, when she has none, the salon's.
+  const servicesOf = useCallback((b: PublicBarber | undefined) => (b?.services?.length ? b.services : services), [services]);
+  const matchService = (list: PublicService[], wanted: number | null) => (wanted ? list.find((s) => s.id === wanted) ?? list.find((s) => s.baseId === wanted) ?? null : null);
+  const [serviceId, setServiceId] = useState<number | null>(() => matchService(servicesOf(barbers[presetIndex]), preset.serviceId || null)?.id ?? null);
+  // The salon service the client came for (?servicio=), to keep it when she switches professional.
+  const wantedBase = useRef<number | null>(preset.serviceId || null);
   const [shareNote, setShareNote] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -142,7 +147,9 @@ export default function Booking({ settings, services, barbers, today, closedDays
   const daysRef = useRef<HTMLDivElement>(null);
 
   const barber = barbers[index] ?? barbers[0];
-  const service = services.find((s) => s.id === serviceId) ?? null;
+  const offered = servicesOf(barber);
+  const ownList = Boolean(barber?.services?.length);
+  const service = offered.find((s) => s.id === serviceId) ?? null;
   const brandWords = shopName.trim().split(/\s+/);
   const ghostWord = upper(brandWords[brandWords.length - 1] ?? "");
   const helpLink = whatsappLink(settings.whatsapp, `Hola ${shopName}, necesito ayuda para agendar una cita.`);
@@ -217,6 +224,9 @@ export default function Booking({ settings, services, barbers, today, closedDays
     if (next === index || next < 0 || next >= barbers.length) return;
     setDirection(next > index ? 1 : -1);
     setIndex(next);
+    // Another professional, maybe other services: keep the choice only when she offers it too.
+    const list = servicesOf(barbers[next]);
+    if (serviceId !== null && !list.some((s) => s.id === serviceId)) setServiceId(matchService(list, wantedBase.current)?.id ?? null);
     setTime("");
     setSlots(null);
   }
@@ -286,7 +296,7 @@ export default function Booking({ settings, services, barbers, today, closedDays
     }
   }
 
-  if (!barber || services.length === 0) {
+  if (!barber || (services.length === 0 && !barbers.some((b) => b.services?.length))) {
     return (
       <main className="mf" style={settings.look.vars as CSSProperties}>
         <Header shopName={shopName} look={settings.look} home={`/${settings.slug}`} step="barber" onHome={() => undefined} onBookings={() => undefined} />
@@ -369,13 +379,15 @@ export default function Booking({ settings, services, barbers, today, closedDays
           <Progress step={step} />
           <Chip barber={barber} label="Tu profesional" onChange={() => go("barber")} />
           <Display as="h1">ELIGE TU SERVICIO</Display>
-          <div className="mf-services" role="radiogroup" aria-label="Servicios">
-            {services.map((item, i) => {
+          {ownList && <p className="mf-own-note">Servicios, precios y duración de {firstName(barber.name)}</p>}
+          <div className="mf-services" role="radiogroup" aria-label={ownList ? `Servicios de ${barber.name}` : "Servicios"}>
+            {offered.length === 0 && <p className="mf-msg">Esta profesional aún no tiene servicios para reservar en línea.</p>}
+            {offered.map((item, i) => {
               const selected = item.id === serviceId;
               const clipInfo = clipById(item.clip);
               return (
                 <div key={item.id} className={`mf-service ${selected ? "selected" : ""}`} style={{ "--i": i } as CSSProperties}>
-                  <button type="button" role="radio" aria-checked={selected} onClick={() => { setServiceId(item.id); setTime(""); setSlots(null); }}>
+                  <button type="button" role="radio" aria-checked={selected} onClick={() => { setServiceId(item.id); wantedBase.current = item.id > 0 ? item.id : item.baseId ?? null; setTime(""); setSlots(null); }}>
                     <span className="mf-radio" aria-hidden="true" />
                     <span className="mf-service-text"><strong>{upper(item.name)}</strong>{item.description && <small>{item.description}</small>}</span>
                     <span className="mf-service-price"><strong>{formatPrice(item.price)}</strong><small>{duration(item.duration)}</small></span>

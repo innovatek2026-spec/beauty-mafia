@@ -15,6 +15,7 @@ import { ShopMpError, startDepositCheckout } from "@/lib/deposit";
 import { stampState } from "@/lib/caja";
 import { walletOffered } from "@/lib/wallet";
 import { publicSettings } from "@/lib/data";
+import { serviceForBooking } from "@/lib/pro-services";
 
 const originOf = (request: Request) => {
   const url = new URL(request.url);
@@ -52,7 +53,8 @@ export async function POST(request: Request) {
   const depositConfig = publicSettings(shop).deposit;
   try {
     const saved = await tx(async (client) => {
-      const [service] = (await client.query("select id, name, price, duration from bm_services where id = $1 and shop_id = $2 and active and not deleted", [int(body.serviceId), shop.id])).rows;
+      // Her own approved service (negative id: her price and duration) or, when she has none, a salon service.
+      const service = await serviceForBooking(shop.id, barber.id, body.serviceId, { client });
       if (!service) throw new Error("Ese servicio no está disponible.");
       // One booking at a time per barber and day while we check and save.
       await client.query("select pg_advisory_xact_lock($1, $2)", [barber.id, Number(date.replaceAll("-", "")) % 2147483647]);
@@ -62,10 +64,10 @@ export async function POST(request: Request) {
       // Abono al reservar: the booking waits "pendiente de pago" (slot held for 15 minutes) until Mercado Pago confirms.
       const deposit = depositFor(depositConfig, Number(service.price));
       const [row] = (await client.query(
-        `insert into bm_bookings (barber_id, service_id, barber_name, service_name, price, duration, day, start_min, end_min, client_name, client_phone, client_email, shop_id, status, deposit_amount, deposit_status, hold_until)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16, case when $15::int > 0 then now() + make_interval(mins => ${HOLD_MINUTES}) end) returning id, code, rsvp_token, hold_until`,
+        `insert into bm_bookings (barber_id, service_id, barber_name, service_name, price, duration, day, start_min, end_min, client_name, client_phone, client_email, shop_id, status, deposit_amount, deposit_status, hold_until, barber_service_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16, case when $15::int > 0 then now() + make_interval(mins => ${HOLD_MINUTES}) end, $17) returning id, code, rsvp_token, hold_until`,
         [barber.id, service.id, barber.name, service.name, service.price, service.duration, date, start, start + Number(service.duration), name, phone, email, shop.id,
-          deposit > 0 ? "pendiente_pago" : "confirmada", deposit, deposit > 0 ? "pending" : "none"],
+          deposit > 0 ? "pendiente_pago" : "confirmada", deposit, deposit > 0 ? "pending" : "none", service.proServiceId],
       )).rows;
       return { id: Number(row.id), code: String(row.code), rsvpToken: String(row.rsvp_token), holdUntil: row.hold_until ? new Date(row.hold_until).toISOString() : null, deposit,
         barber: barber.name, service: String(service.name), price: Number(service.price), duration: Number(service.duration), date, time };

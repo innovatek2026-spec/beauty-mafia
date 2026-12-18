@@ -34,8 +34,10 @@ export type Booking = {
   /** Sello verificado: the visit counts as a stamp; how it was checked ("codigo", "sin_sello", "anterior" = before codes). */
   stampOk?: boolean; stampCheck?: "codigo" | "sin_sello" | "anterior" | null;
 };
-export type PublicBarber = Pick<Barber, "id" | "name" | "specialty" | "bio" | "photo"> & { workDays: boolean[] };
+export type PublicBarber = Pick<Barber, "id" | "name" | "specialty" | "bio" | "photo"> & { workDays: boolean[];
+  /** Her own approved services (negative ids, src/lib/pro-services.ts); absent = she offers the salon's services. */ services?: PublicService[] };
 export type PublicService = Pick<Service, "id" | "name" | "description" | "price" | "duration" | "photo" | "caption"> & {
-  /** The clip the booking page plays (already resolved: null = show the photo). */ clip: string | null };
+  /** The clip the booking page plays (already resolved: null = show the photo). */ clip: string | null;
+  /** A professional's own service: the salon service it was copied from (null = her own creation). */ baseId?: number | null };
 export type PublicSettings = Pick<Settings, "slug" | "shopName" | "tagline" | "city" | "address" | "whatsapp" | "instagram" | "bookingDays"> & { deposit: { mode: DepositMode; value: number } | null; look: ShopLook };
 export type Product = { id: number; name: string; price: number; stock: number | null; active: boolean };

@@ -19,7 +19,9 @@ import { CompleteSheet } from "./caja-ui";
 import { StampCard, WalletBadge, type StampInfo } from "./stamps";
 import type { Product } from "@/lib/types";
 
-export type ServiceLite = { id: number; name: string; price: number; duration: number };
+export type ServiceLite = { id: number; name: string; price: number; duration: number; /** Own service: the salon service it was copied from. */ baseId?: number | null };
+/** Each professional's own approved services (negative ids), by professional id; absent/empty = the salon's. */
+export type OwnServices = Record<number, ServiceLite[]>;
 export type BarberLite = { id: number; name: string };
 /** POSTs one action to the app's endpoint (/api/barber or /api/admin). */
 export type Post = <T = Record<string, unknown>>(body: Record<string, unknown>) => Promise<T>;
@@ -102,13 +104,22 @@ export function SlotPicker({ post, barberId, duration, ignoreId, today, value, o
 }
 
 /** "Agendar aquí": a booking added by hand. With a time from the agenda tap, or picked from the free slots. */
-function BookForm({ post, services, barbers, barberId: initialBarber, today, date: tapDate, time: tapTime, prefill, onDone }: {
-  post: Post; services: ServiceLite[]; barbers?: BarberLite[]; barberId: number; today: string; date?: string; time?: string;
+function BookForm({ post, services: catalog, ownServices, barbers, barberId: initialBarber, today, date: tapDate, time: tapTime, prefill, onDone }: {
+  post: Post; services: ServiceLite[]; ownServices?: OwnServices; barbers?: BarberLite[]; barberId: number; today: string; date?: string; time?: string;
   prefill?: { name?: string; phone?: string; serviceId?: number | null }; onDone: (msg: string) => void;
 }) {
-  const firstService = services.find((s) => s.id === prefill?.serviceId) ?? services[0];
+  // A professional with her own approved services offers those (her price and duration); else the salon's.
+  const listFor = (id: number) => (ownServices?.[id]?.length ? ownServices[id] : catalog);
+  const pick = (list: ServiceLite[], wanted?: number | null) => list.find((s) => s.id === wanted) ?? list.find((s) => wanted != null && s.baseId === wanted) ?? list[0];
+  const firstService = pick(listFor(initialBarber), prefill?.serviceId);
   const [form, setForm] = useState({ name: prefill?.name ?? "", phone: prefill?.phone ?? "", serviceId: firstService?.id ?? 0, duration: firstService?.duration ?? 30 });
-  const [barberId, setBarberId] = useState(initialBarber);
+  const [barberId, setBarberIdRaw] = useState(initialBarber);
+  const services = listFor(barberId);
+  const setBarberId = (id: number) => {
+    setBarberIdRaw(id);
+    const list = listFor(id);
+    if (!list.some((s) => s.id === form.serviceId)) { const s = pick(list, form.serviceId); setForm((f) => ({ ...f, serviceId: s?.id ?? 0, duration: s?.duration ?? f.duration })); }
+  };
   const [when, setWhen] = useState({ date: tapDate ?? "", time: tapTime ?? "" });
   const [picking, setPicking] = useState(!tapDate);
   const [busy, setBusy] = useState(false);
@@ -185,8 +196,8 @@ function BlockForm({ post, barberId, date, time, onDone }: { post: Post; barberI
   );
 }
 
-function SlotSheet({ sheet, post, services, barbers, today, onClose, onDone }: {
-  sheet: Extract<StaffSheet, { kind: "slot" }>; post: Post; services: ServiceLite[]; barbers?: BarberLite[]; today: string; onClose: () => void; onDone: (msg: string) => void;
+function SlotSheet({ sheet, post, services, ownServices, barbers, today, onClose, onDone }: {
+  sheet: Extract<StaffSheet, { kind: "slot" }>; post: Post; services: ServiceLite[]; ownServices?: OwnServices; barbers?: BarberLite[]; today: string; onClose: () => void; onDone: (msg: string) => void;
 }) {
   const [mode, setMode] = useState<"book" | "block">("book");
   const barber = barbers?.find((b) => b.id === sheet.barberId);
@@ -197,7 +208,7 @@ function SlotSheet({ sheet, post, services, barbers, today, onClose, onDone }: {
         <button type="button" className={mode === "block" ? "active" : ""} onClick={() => setMode("block")}>Bloquear</button>
       </div>
       {mode === "book"
-        ? <BookForm post={post} services={services} barberId={sheet.barberId} today={today} date={sheet.date} time={sheet.time} onDone={onDone} />
+        ? <BookForm post={post} services={services} ownServices={ownServices} barberId={sheet.barberId} today={today} date={sheet.date} time={sheet.time} onDone={onDone} />
         : <BlockForm post={post} barberId={sheet.barberId} date={sheet.date} time={sheet.time} onDone={onDone} />}
     </Sheet>
   );
@@ -383,8 +394,8 @@ function WalletNotice({ profile, post, say, onSent }: { profile: Profile; post: 
 }
 
 /** All the tool sheets, driven by one state in the app (barber app or owner panel). */
-export function StaffSheets({ sheet, setSheet, post, services, barbers, bookings, today, address, after, say, products = [], rewards = [], stampsOn = false }: {
-  sheet: StaffSheet | null; setSheet: (s: StaffSheet | null) => void; post: Post; services: ServiceLite[]; barbers?: BarberLite[];
+export function StaffSheets({ sheet, setSheet, post, services, ownServices, barbers, bookings, today, address, after, say, products = [], rewards = [], stampsOn = false }: {
+  sheet: StaffSheet | null; setSheet: (s: StaffSheet | null) => void; post: Post; services: ServiceLite[]; ownServices?: OwnServices; barbers?: BarberLite[];
   bookings: Booking[]; today: string; address: string; after: (msg: string) => void; say: (t: string) => void;
   /** Caja: the shop's products, and the phones whose next cut is free (tarjeta de sellos). */
   products?: Product[]; rewards?: string[]; stampsOn?: boolean;
@@ -394,11 +405,11 @@ export function StaffSheets({ sheet, setSheet, post, services, barbers, bookings
   const done = (msg: string) => { setSheet(null); after(msg); };
   switch (sheet.kind) {
     case "slot":
-      return <SlotSheet sheet={sheet} post={post} services={services} barbers={barbers} today={today} onClose={close} onDone={done} />;
+      return <SlotSheet sheet={sheet} post={post} services={services} ownServices={ownServices} barbers={barbers} today={today} onClose={close} onDone={done} />;
     case "book":
       return (
         <Sheet title={sheet.name ? `Agendar a ${firstName(sheet.name)}` : "Agendar cita"} onClose={close} icon={<CalendarPlus size={18} className="st-accent" aria-hidden="true" />}>
-          <BookForm post={post} services={services} barbers={barbers} barberId={sheet.barberId} today={today} prefill={sheet} onDone={done} />
+          <BookForm post={post} services={services} ownServices={ownServices} barbers={barbers} barberId={sheet.barberId} today={today} prefill={sheet} onDone={done} />
         </Sheet>
       );
     case "move": {

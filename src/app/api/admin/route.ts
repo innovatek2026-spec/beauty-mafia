@@ -27,6 +27,7 @@ import { themeToSave } from "@/lib/theme";
 import { shopLook } from "@/lib/shop";
 import { after, NextResponse } from "next/server";
 import { sendStampCode, StampCodeError } from "@/lib/stamp-code";
+import { decide, listProServices, ownerRemove } from "@/lib/pro-services";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
   // Back from Mercado Pago's checkout: read the subscription right away.
   if (url.searchParams.get("sync") === "1") await syncSubscription(shopId, 15_000).catch((error) => console.error("billing sync failed", error));
   await expireHolds(null, shopId).catch(() => 0);
-  const [barbers, services, blocks, bookings, whatsapp, billing, products, rewards, deposit] = await Promise.all([
+  const [barbers, services, blocks, bookings, whatsapp, billing, products, rewards, deposit, proServices] = await Promise.all([
     getBarbers(shopId),
     getServices(shopId),
     getBlocks(shopId, today, addDays(today, 400)),
@@ -59,9 +60,10 @@ export async function GET(request: Request) {
     listProducts(shopId),
     rewardPhones(shopId, ctx.shop.stampsEvery),
     depositStatus(shopId),
+    listProServices(shopId),
   ]);
   const { ownerEmail, ...settings } = ctx.shop;
-  return ok({ today, settings: { ...settings, ownerEmail }, superAdmin: Boolean(ctx.session.sa), look: shopLook(ctx.shop), mailReady: mailReady(), walletReady: walletReady(), barbers, services, blocks, bookings, whatsapp, billing, products, rewards, deposit });
+  return ok({ today, settings: { ...settings, ownerEmail }, superAdmin: Boolean(ctx.session.sa), look: shopLook(ctx.shop), mailReady: mailReady(), walletReady: walletReady(), barbers, services, blocks, bookings, whatsapp, billing, products, rewards, deposit, proServices });
 }
 
 export async function POST(request: Request) {
@@ -204,6 +206,13 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
       }
       return null;
     }
+    // ——— Servicios de cada profesional: aprobar / rechazar sus solicitudes, o quitar uno ———
+    case "approveProService":
+      return decide(shopId, idOf(body.id), true, null);
+    case "rejectProService":
+      return decide(shopId, idOf(body.id), false, body.note);
+    case "removeProService":
+      return ownerRemove(shopId, idOf(body.id));
     case "deleteService":
       await q("update bm_services set deleted=true, active=false where id=$1 and shop_id=$2", [idOf(body.id), shopId]);
       return null;
@@ -348,7 +357,7 @@ async function run(shop: Settings, body: Record<string, unknown>, request: Reque
       // An unfinished Mercado Pago checkout is closed so it can never be paid for a shop that no longer exists.
       if (sub?.mp_preapproval_id && sub.mp_status === "pending" && mpReady()) await cancelPreapproval(sub.mp_preapproval_id).catch(() => undefined);
       await tx(async (client) => {
-        for (const table of ["bm_barber_devices", "bm_client_notes", "bm_sales", "bm_bookings", "bm_products", "bm_blocks", "bm_payments", "bm_subscriptions"]) await client.query(`delete from ${table} where shop_id = $1`, [shopId]);
+        for (const table of ["bm_barber_services", "bm_barber_devices", "bm_client_notes", "bm_sales", "bm_bookings", "bm_products", "bm_blocks", "bm_payments", "bm_subscriptions"]) await client.query(`delete from ${table} where shop_id = $1`, [shopId]);
         await client.query("delete from bm_barbers where shop_id = $1", [shopId]);
         await client.query("delete from bm_services where shop_id = $1", [shopId]);
         await client.query("delete from bm_images where shop_id = $1", [shopId]);

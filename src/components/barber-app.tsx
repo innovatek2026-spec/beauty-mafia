@@ -12,9 +12,12 @@ import { ClientsView } from "./clients-ui";
 import { toChileMobile } from "@/lib/phone";
 import { Agenda, BookingDetail } from "./agenda";
 import { EarningsView, Reminders, StaffSheets, type Post, type ServiceLite, type StaffSheet } from "./staff-tools";
+import { MyServices, type CatalogItem } from "./pro-services-ui";
+import type { ProService } from "@/lib/pro-services";
 
 type Data = { today: string; shopName: string; shopSlug: string; look?: ShopLook; suspended: boolean; address: string; barber: Barber; blocks: Block[]; bookings: Booking[]; latestId: number; push: boolean; slotStep?: number; services?: ServiceLite[];
-  products?: Product[]; rewards?: string[]; stampsEvery?: number };
+  products?: Product[]; rewards?: string[]; stampsEvery?: number;
+  /** Mis servicios (own services with their approval state) and the salon's catalog to copy from. */ myServices?: ProService[]; catalog?: CatalogItem[] };
 
 /** Messages to the Android app around the portal (the frame's parent). Only app origins receive them. */
 const APP_ORIGINS = ["https://localhost", "http://localhost", "capacitor://localhost"];
@@ -92,7 +95,7 @@ function Login({ onDone }: { onDone: () => void }) {
   );
 }
 
-type Tab = "agenda" | "lista" | "ganancias" | "clientes" | "horario" | "perfil";
+type Tab = "agenda" | "lista" | "ganancias" | "clientes" | "servicios" | "horario" | "perfil";
 
 function Portal({ onLogout }: { onLogout: () => void }) {
   const [data, setData] = useState<Data | null>(null);
@@ -139,6 +142,7 @@ function Portal({ onLogout }: { onLogout: () => void }) {
   const opened = openId === null ? undefined : data.bookings.find((b) => b.id === openId);
   const onStatus = (id: number, status: Booking["status"]) => status === "realizada" ? (setOpenId(null), setSheet({ kind: "complete", bookingId: id })) : safe({ action: "setBookingStatus", id, status }, status === "cancelada" ? "Cita cancelada" : "Cita reactivada");
   const pending = active.filter((b) => b.status === "confirmada" && !b.barberConfirmed).length;
+  const myPending = (data.myServices ?? []).filter((s) => s.pending).length;
   return (
     <main className="pk" style={data.look?.panelVars as CSSProperties | undefined}>
       <header className="pk-header">
@@ -154,6 +158,7 @@ function Portal({ onLogout }: { onLogout: () => void }) {
         <button type="button" className={tab === "lista" ? "active" : ""} onClick={() => setTab("lista")}>Lista{pending ? ` (${pending})` : ""}</button>
         <button type="button" className={tab === "ganancias" ? "active" : ""} onClick={() => setTab("ganancias")}>Ganancias</button>
         <button type="button" className={tab === "clientes" ? "active" : ""} onClick={() => setTab("clientes")}>Clientes</button>
+        <button type="button" className={tab === "servicios" ? "active" : ""} onClick={() => setTab("servicios")}>Servicios{myPending ? ` (${myPending})` : ""}</button>
         <button type="button" className={tab === "horario" ? "active" : ""} onClick={() => setTab("horario")}>Horario</button>
         <button type="button" className={tab === "perfil" ? "active" : ""} onClick={() => setTab("perfil")}>Perfil</button>
       </nav>
@@ -183,6 +188,7 @@ function Portal({ onLogout }: { onLogout: () => void }) {
           </div>
         </section>
       )}
+      {tab === "servicios" && <MyServices items={data.myServices ?? []} catalog={data.catalog ?? []} act={act} say={say} readOnly={data.suspended} />}
       {tab === "perfil" && <Profile data={data} act={act} say={say} />}
       {opened && <BookingDetail booking={opened} onClose={() => setOpenId(null)} address={data.address} showBarber={false} rewards={data.rewards} onConfirm={confirmOne} onStatus={onStatus}
         onMove={data.suspended ? undefined : (b) => { setOpenId(null); setSheet({ kind: "move", bookingId: b.id }); }}

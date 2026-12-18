@@ -15,6 +15,7 @@ import { completeBooking, earningsData, listProducts, lostClients, markInvited, 
 import { expireHolds } from "@/lib/deposit";
 import { clientProfile, manualBooking, markReminded, moveBooking, saveClientNote, staffSlots } from "@/lib/staff";
 import { addDays, todayInChile } from "@/lib/time";
+import { dismissRejected, listProServices, requestDelete, requestSave, staffServiceList, withdrawRequest } from "@/lib/pro-services";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export async function GET() {
   const { shop, barber } = ctx;
   const today = todayInChile();
   await expireHolds(null, shop.id).catch(() => 0);
-  const [blocks, bookings, [latest], services, products, rewards] = await Promise.all([
+  const [blocks, bookings, [latest], services, products, rewards, myServices] = await Promise.all([
     getBlocks(shop.id, today, addDays(today, 400), barber.id),
     // From two weeks back: the agenda shows the past days of the week too.
     getBookings(shop.id, addDays(today, -14), addDays(today, 120), barber.id),
@@ -32,9 +33,13 @@ export async function GET() {
     getServices(shop.id, true),
     listProducts(shop.id, true),
     rewardPhones(shop.id, shop.stampsEvery),
+    listProServices(shop.id, barber.id),
   ]);
+  const catalog = services.map((s) => ({ id: s.id, name: s.name, description: s.description, price: s.price, duration: s.duration }));
+  // Agendar a mano: her own approved services when she has them, else the salon's.
+  const bookable = await staffServiceList(shop.id, barber.id, catalog.map(({ description: _d, ...s }) => s));
   return ok({ today, shopName: shop.shopName, shopSlug: shop.slug, look: shopLook(shop), suspended: isSuspended(shop), address: [shop.address, shop.city].filter(Boolean).join(", "), barber, blocks, bookings, latestId: Number(latest?.id) || 0, push: fcmReady(),
-    slotStep: shop.slotStep, services: services.map((s) => ({ id: s.id, name: s.name, price: s.price, duration: s.duration })), products, rewards, stampsEvery: shop.stampsEvery });
+    slotStep: shop.slotStep, services: bookable, catalog, myServices, products, rewards, stampsEvery: shop.stampsEvery });
 }
 
 export async function POST(request: Request) {
@@ -63,6 +68,19 @@ export async function POST(request: Request) {
       await q("update bm_barbers set name=$1, specialty=$2, bio=$3, photo_id=$4, phone=$5 where id=$6 and shop_id=$7", [name, text(body.specialty, 60), text(body.bio, 280), photoId, phone, barber.id, shop.id]);
       break;
     }
+    // ——— Mis servicios: every new service or change waits for the owner's approval ———
+    case "saveMyService":
+      error = await requestSave(shop.id, barber.id, body);
+      break;
+    case "deleteMyService":
+      error = await requestDelete(shop.id, barber.id, idOf(body.id));
+      break;
+    case "withdrawMyService":
+      error = await withdrawRequest(shop.id, barber.id, idOf(body.id));
+      break;
+    case "dismissMyService":
+      error = await dismissRejected(shop.id, barber.id, idOf(body.id));
+      break;
     case "saveSchedule":
       await q("update bm_barbers set schedule=$1 where id=$2 and shop_id=$3", [JSON.stringify(cleanSchedule(body.schedule)), barber.id, shop.id]);
       break;

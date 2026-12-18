@@ -331,3 +331,5 @@ body:has(.mf){background:radial-gradient(80% 60% at 50% 0%, #f9e4e9 0%, #fbeef0 
 .ct-code strong i{font-style:normal;font-size:38px;font-weight:800;line-height:1;width:52px;padding:10px 0;border-radius:12px;background:rgba(255,255,255,0.77);font-variant-numeric:tabular-nums}
 .ct-code-h{font-size:14px}
 .ct-code small{font-size:12px;opacity:.7}
+/* Servicios por profesional: the list shows her own services, prices and durations. */
+.mf-own-note{margin:-6px 0 14px;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--mf-accent)}

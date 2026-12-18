@@ -613,3 +613,28 @@ body:has(.pk){background:#fdf6f4}
 .pk-biz-opt span{display:flex;flex-direction:column;gap:2px;font-weight:400}
 .pk-biz-opt b{font-size:15px}
 .pk-biz-opt small{color:var(--soft);font-size:13px}
+/* Servicios por profesional (Mis servicios / Por aprobar) */
+.ps-intro strong{display:block;font-weight:900;font-style:italic;font-size:17px;margin-bottom:4px}
+.ps-intro .pk-hint{margin:6px 0 0}
+.ps-row{align-items:flex-start}
+.ps-actions{flex-direction:column;align-items:stretch}
+.ps-tag{display:inline-flex;align-self:flex-start;align-items:center;gap:4px;margin-top:4px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.01em}
+.ps-tag.ok{background:rgba(31,157,85,.12);color:#16683a}
+.ps-tag.wait{background:color-mix(in srgb, var(--a) 16%, transparent);color:#7a5614}
+.ps-tag.no{background:rgba(176,48,74,.12);color:#9a2a41}
+.pk-row-main .ps-change{color:#7a5614;font-weight:600}
+.pk-row-main .ps-change.no{color:#9a2a41}
+.ps-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:999px;background:var(--rose);color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:1;vertical-align:1px}
+.ps-count{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--rose);color:#fff;font-size:12px;font-style:normal;vertical-align:2px}
+.ps-request{display:flex;flex-direction:column;gap:4px;margin-bottom:0}
+.ps-request strong{font-weight:800;font-size:15.5px;overflow-wrap:anywhere}
+.ps-who{color:var(--rose);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.ps-values{font-size:14px;overflow-wrap:anywhere}
+.ps-buttons{display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+.ps-reject{margin-top:6px}
+.ps-reject label{margin-bottom:4px}
+.ps-pro strong{display:block;font-weight:800;margin-bottom:6px}
+.ps-pro-line{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.ps-pro-line span{min-width:0;overflow-wrap:anywhere;font-size:14px}
+.ps-pro-line small{color:var(--soft);font-size:12.5px;white-space:nowrap}
+.ps-banner{display:flex;flex-wrap:wrap;align-items:center;gap:4px}

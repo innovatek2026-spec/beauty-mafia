@@ -1,6 +1,6 @@
 import { availability } from "@/lib/availability";
 import { getBarber } from "@/lib/data";
-import { q } from "@/lib/db";
+import { serviceForBooking } from "@/lib/pro-services";
 import { publicShop } from "@/lib/guard";
 import { fail, int, ok } from "@/lib/http";
 import { isSuspended, isUnpublished } from "@/lib/shop";
@@ -19,7 +19,8 @@ export async function GET(request: Request) {
   if (!isDate(date)) return fail("Fecha no válida.");
   const barber = await getBarber(shop.id, int(url.searchParams.get("barber")));
   if (!barber || !barber.active) return fail("Esa profesional no está disponible.", 404);
-  const [service] = await q<{ duration: number }>("select duration from bm_services where id = $1 and shop_id = $2 and active and not deleted", [int(url.searchParams.get("service")), shop.id]);
+  // Negative id = one of her own approved services; a salon service only while she has none of her own.
+  const service = await serviceForBooking(shop.id, barber.id, url.searchParams.get("service"));
   if (!service) return fail("Ese servicio no está disponible.", 404);
   return ok(await availability({ barber, duration: Number(service.duration), date, step: shop.slotStep, bookingDays: shop.bookingDays }));
 }

@@ -77,32 +77,77 @@ if (!(await client.query(`select count(*)::int n from ${S}.bm_services where sho
   console.log("Servicios de ejemplo creados");
 }
 
+// Servicios por profesional: each demo professional gets her own approved services (her price and duration),
+// so the booking page shows the difference. Only when she has none yet (DEMO_PRO_SERVICES=0 skips it).
+const proServices = {
+  "Valentina Soto": [
+    ["Uñas acrílicas con diseño", "Set completo, largo y nail art a elección", 28000, 150, "Uñas acrílicas (set completo)"],
+    ["Esmaltado permanente", "Esmalte gel, incluye limado y cutícula", 14000, 60, "Esmaltado permanente"],
+    ["Kapping gel con nail art", "Refuerzo de uña natural + 2 diseños", 20000, 90, null],
+    ["Retiro + esmaltado permanente", "Retiro seguro del esmalte anterior", 18000, 75, null],
+  ],
+  "Camila Reyes": [
+    ["Lifting de pestañas", "Curvatura natural, incluye tinte y nutrición", 22000, 75, "Lifting de pestañas"],
+    ["Extensión pelo a pelo", "Efecto natural, 1 pestaña por pelo", 30000, 120, "Extensión de pestañas clásicas"],
+    ["Laminado de cejas", "Incluye diseño y tinte", 19000, 50, "Laminado de cejas"],
+    ["Diseño de cejas con henna", "Perfilado y relleno con henna", 12000, 40, "Diseño de cejas"],
+  ],
+  "Antonia Morales": [
+    ["Maquillaje social", "Piel luminosa + pestañas en tira", 28000, 75, "Maquillaje social"],
+    ["Maquillaje de novia", "Incluye prueba previa", 65000, 120, null],
+    ["Maquillaje + peinado sencillo", "Ondas o recogido simple", 38000, 105, null],
+  ],
+  "Fernanda Lagos": [
+    ["Limpieza facial profunda", "Extracción, vapor e hidratación", 27000, 75, "Limpieza facial"],
+    ["Hidratación facial con mascarilla", "Para piel seca o deshidratada", 22000, 60, null],
+    ["Peeling suave", "Renueva y unifica el tono", 30000, 60, null],
+    ["Masaje facial relajante", "Drenaje y relajación", 18000, 45, null],
+  ],
+};
+if (process.env.DEMO_PRO_SERVICES !== "0") {
+  const catalog = Object.fromEntries((await client.query(`select id, name from ${S}.bm_services where shop_id = 1 and not deleted`)).rows.map((r) => [r.name, r.id]));
+  for (const [proName, list] of Object.entries(proServices)) {
+    const [pro] = (await client.query(`select id from ${S}.bm_barbers where shop_id = 1 and name = $1 and not deleted`, [proName])).rows;
+    if (!pro) continue;
+    const has = (await client.query(`select count(*)::int n from ${S}.bm_barber_services where shop_id = 1 and barber_id = $1 and not deleted`, [pro.id])).rows[0].n;
+    if (has) continue;
+    for (const [i, [name, description, price, duration, base]] of list.entries()) {
+      await client.query(`insert into ${S}.bm_barber_services (shop_id, barber_id, base_service_id, name, description, price, duration, approved_at, sort) values (1,$1,$2,$3,$4,$5,$6,now(),$7)`,
+        [pro.id, base ? catalog[base] ?? null : null, name, description, price, duration, i]);
+    }
+    console.log(`Servicios propios de ${proName}: ${list.length}`);
+  }
+}
+
 if (process.env.DEMO_BOOKINGS !== "0") {
   await client.query(`delete from ${S}.bm_bookings where shop_id = 1 and client_email = 'demo@beautymafia.test'`);
   const staff = (await client.query(`select id, name from ${S}.bm_barbers where shop_id = 1 and not deleted order by sort, id`)).rows;
   const svc = Object.fromEntries((await client.query(`select id, name, price, duration from ${S}.bm_services where shop_id = 1 and not deleted`)).rows.map((r) => [r.name, r]));
+  // Her own approved service of that name first (her price and duration), else the salon's.
+  const own = (await client.query(`select id, barber_id, base_service_id, name, price, duration from ${S}.bm_barber_services where shop_id = 1 and not deleted and name is not null`)).rows;
+  const serviceFor = (barberId, name) => { const o = own.find((r) => r.barber_id === barberId && r.name === name); return o ? { id: o.base_service_id, own: o.id, name: o.name, price: o.price, duration: o.duration } : svc[name] ? { ...svc[name], own: null } : null; };
   // Next working days in Chile (Monday–Saturday), as offsets from today in America/Santiago.
   const plan = [
-    [0, "10:00", "Esmaltado permanente", "Daniela Pérez"], [0, "11:30", "Uñas acrílicas (set completo)", "Josefa Muñoz"], [0, "15:00", "Manicure tradicional", "Martina Silva"],
-    [1, "10:00", "Lifting de pestañas", "Catalina Rojas"], [1, "11:30", "Laminado de cejas", "Fernanda Díaz"], [1, "15:30", "Extensión de pestañas clásicas", "Isidora Vega"],
-    [2, "12:00", "Maquillaje social", "Constanza Torres"], [2, "16:00", "Maquillaje social", "Javiera Castro"],
-    [3, "10:30", "Limpieza facial", "Antonia Fuentes"], [3, "15:00", "Limpieza facial", "Sofía Herrera"],
+    [0, "10:00", "Esmaltado permanente", "Daniela Pérez"], [0, "11:30", "Uñas acrílicas con diseño", "Josefa Muñoz"], [0, "15:00", "Kapping gel con nail art", "Martina Silva"],
+    [1, "10:00", "Lifting de pestañas", "Catalina Rojas"], [1, "11:30", "Laminado de cejas", "Fernanda Díaz"], [1, "15:30", "Extensión pelo a pelo", "Isidora Vega"],
+    [2, "12:00", "Maquillaje social", "Constanza Torres"], [2, "16:00", "Maquillaje + peinado sencillo", "Javiera Castro"],
+    [3, "10:30", "Limpieza facial profunda", "Antonia Fuentes"], [3, "15:00", "Masaje facial relajante", "Sofía Herrera"],
   ];
   const { rows: [{ today }] } = await client.query("select (now() at time zone 'America/Santiago')::date as today");
   const days = []; for (let d = 1; days.length < 3; d++) { const t = new Date(today); t.setDate(t.getDate() + d); if (t.getDay() !== 0) days.push(t.toISOString().slice(0, 10)); }
   let n = 0;
   for (const [i, [staffIdx, time, serviceName, clientName]] of plan.entries()) {
-    const b = staff[staffIdx]; const s = svc[serviceName]; if (!b || !s) continue;
+    const b = staff[staffIdx]; const s = b && serviceFor(b.id, serviceName); if (!b || !s) continue;
     const start = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
     const dayStr = days[i % days.length];
     try {
-      await client.query(`insert into ${S}.bm_bookings (shop_id, barber_id, service_id, barber_name, service_name, price, duration, day, start_min, end_min, client_name, client_phone, client_email, status)
-        values (1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'demo@beautymafia.test','confirmada')`,
-        [b.id, s.id, b.name, s.name, s.price, s.duration, dayStr, start, start + s.duration, `(Demo) ${clientName}`, `+56900001${String(100 + i)}`]);
+      await client.query(`insert into ${S}.bm_bookings (shop_id, barber_id, service_id, barber_name, service_name, price, duration, day, start_min, end_min, client_name, client_phone, client_email, status, barber_service_id)
+        values (1,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'demo@beautymafia.test','confirmada',$12)`,
+        [b.id, s.id, b.name, s.name, s.price, s.duration, dayStr, start, start + s.duration, `(Demo) ${clientName}`, `+56900001${String(100 + i)}`, s.own]);
       n++;
     } catch (error) { console.log("skip", clientName, error.message.slice(0, 80)); }
   }
   console.log("Reservas demo:", n);
 }
-console.log((await client.query(`select (select count(*) from ${S}.bm_barbers where shop_id=1 and not deleted) profesionales, (select count(*) from ${S}.bm_services where shop_id=1 and not deleted) servicios`)).rows[0]);
+console.log((await client.query(`select (select count(*) from ${S}.bm_barbers where shop_id=1 and not deleted) profesionales, (select count(*) from ${S}.bm_services where shop_id=1 and not deleted) servicios, (select count(*) from ${S}.bm_barber_services where shop_id=1 and not deleted) servicios_propios`)).rows[0]);
 await client.end();

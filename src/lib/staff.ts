@@ -8,6 +8,7 @@ import { q, tx } from "./db";
 import { text, toMobile } from "./http";
 import { addDays, isDate, isTime, todayInChile, toMin } from "./time";
 import type { Settings } from "./types";
+import { serviceForBooking } from "./pro-services";
 
 class Refused extends Error {}
 const overlapError = (error: unknown) => (error as { code?: string }).code === "23P01";
@@ -43,7 +44,8 @@ export async function manualBooking(shop: Settings, barberId: number, body: Reco
   const start = toMin(time);
   try {
     return await tx(async (client) => {
-      const [service] = (await client.query("select id, name, price, duration from bm_services where id = $1 and shop_id = $2 and not deleted", [Number(body.serviceId) || 0, shop.id])).rows;
+      // Her own approved service (negative id) or any salon service (staff may book either).
+      const service = await serviceForBooking(shop.id, barber.id, body.serviceId, { client, anyCatalog: true, includeInactive: true });
       if (!service) throw new Refused("Elige un servicio.");
       const duration = Math.round(Number(body.duration) || Number(service.duration));
       if (!(duration >= 5 && duration <= 600)) throw new Refused("La duración debe estar entre 5 y 600 minutos.");
@@ -53,9 +55,9 @@ export async function manualBooking(shop: Settings, barberId: number, body: Reco
       const block = await blockedBy(client, shop.id, barber.id, date, start, end);
       if (block) throw new Refused(`Ese horario está bloqueado${block.reason ? ` (${block.reason})` : ""}.`);
       const [row] = (await client.query(
-        `insert into bm_bookings (shop_id, barber_id, service_id, barber_name, service_name, price, duration, day, start_min, end_min, client_name, client_phone, client_email, source, barber_confirmed_at, confirm_channel)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'','manual',now(),'app') returning id, code`,
-        [shop.id, barber.id, service.id, barber.name, service.name, service.price, duration, date, start, end, name, phone],
+        `insert into bm_bookings (shop_id, barber_id, service_id, barber_name, service_name, price, duration, day, start_min, end_min, client_name, client_phone, client_email, source, barber_confirmed_at, confirm_channel, barber_service_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'','manual',now(),'app',$13) returning id, code`,
+        [shop.id, barber.id, service.id, barber.name, service.name, service.price, duration, date, start, end, name, phone, service.proServiceId],
       )).rows;
       return { id: Number(row.id), code: String(row.code) };
     });

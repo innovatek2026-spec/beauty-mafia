@@ -62,4 +62,6 @@ if want clips; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX
 if want tema; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" WALLET_MOCK="http://127.0.0.1:${WALLETPORT}" node scripts/test/tema-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi
 # Super-admin: "Nuevo salón 💅" push (fake FCM), "Eliminar salón", owner card "Solicita la app para tus profesionales".
 if want super; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" FCM_LOG="$FCM_LOG" SUPER_EMAIL=cristian.chavarria26@gmail.com SUPER_PASSWORD="$SUPER_PASSWORD" node scripts/test/super-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi
+# Servicios por profesional: own services, approval by the owner, booking with her price and duration, isolation.
+if want servicios; then BASE="http://127.0.0.1:${APPPORT}" MAIL_OUTBOX="$MAIL_OUTBOX" node scripts/test/servicios-test.mjs || { echo "--- app log"; tail -60 "$TMP/app.log"; exit 1; }; fi
 # (Barber Mafia's legacy central WhatsApp bot test is not run for Beauty Mafia: no legacy shop, bot off.)

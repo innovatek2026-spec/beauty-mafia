@@ -8,7 +8,7 @@ export const SCHEMA = "bty_saas";
 export const DEMO_SHOP_ID = 1;
 export const DEMO_SLUG = "beauty-mafia-demo";
 /** Bump when TABLES changes: instances skip the whole migration while the database already has this version. */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 /** New rows start above this id, so ids copied from the old app never collide with platform rows. */
 const ID_FLOOR = 100000;
 
@@ -394,10 +394,37 @@ create table if not exists bm_admin_log (
 );
 create index if not exists bm_admin_log_at on bm_admin_log (at desc);
 -- Beauty Mafia: kind of business chosen at sign-up (src/lib/business.ts), shapes the default services and copy.
-alter table bm_shops add column if not exists business_type text not null default 'salon'
+alter table bm_shops add column if not exists business_type text not null default 'salon';
+-- v11: Servicios por profesional. Each professional keeps her own services (name, price, duration). The approved
+-- version (name/price/duration, null name = never approved) is what clients see; a change waits in pending_* until
+-- the owner approves it (pending_action 'save' or 'delete'). A rejected new service keeps rejected_at so she sees it.
+create table if not exists bm_barber_services (
+  id serial primary key,
+  shop_id int not null references bm_shops(id) on delete cascade,
+  barber_id int not null references bm_barbers(id) on delete cascade,
+  base_service_id int references bm_services(id) on delete set null,
+  name text,
+  description text not null default '',
+  price int,
+  duration int,
+  approved_at timestamptz,
+  pending_action text check (pending_action in ('save', 'delete')),
+  pending_name text,
+  pending_description text,
+  pending_price int,
+  pending_duration int,
+  pending_at timestamptz,
+  rejected_at timestamptz,
+  rejected_note text not null default '',
+  sort int not null default 0,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists bm_barber_services_shop on bm_barber_services (shop_id, barber_id);
+alter table bm_bookings add column if not exists barber_service_id int
 `;
 
-const RLS = ["bm_shops", "bm_images", "bm_barbers", "bm_services", "bm_blocks", "bm_bookings", "bm_codes", "bm_wa_chats", "bm_wa_events", "bm_subscriptions", "bm_payments", "bm_barber_devices", "bm_client_notes", "bm_auth_failures", "bm_products", "bm_sales", "bm_wallet_passes", "bm_wallet_notices", "bm_stamp_codes", "bm_super_devices", "bm_admin_log"];
+const RLS = ["bm_shops", "bm_images", "bm_barbers", "bm_services", "bm_blocks", "bm_bookings", "bm_codes", "bm_wa_chats", "bm_wa_events", "bm_subscriptions", "bm_payments", "bm_barber_devices", "bm_client_notes", "bm_auth_failures", "bm_products", "bm_sales", "bm_wallet_passes", "bm_wallet_notices", "bm_stamp_codes", "bm_super_devices", "bm_admin_log", "bm_barber_services"];
 
 /** Shop 1: the platform's demo salon (exempt). Its professionals, services and photos come from scripts/seed-demo.mjs. */
 async function createDemoShop(client: PoolClient) {
